@@ -7,6 +7,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
+import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
 import com.moriartystudio.moriarty.feature.welcome.presentation.WelcomeScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ContentTransform
@@ -83,7 +84,7 @@ private data class SolutionRoute(val level: Int, val seconds: Int)
 
 @Composable
 fun MoriartyApp() {
-    val backStack = remember { mutableStateListOf<Any>(if (AppContainer.hasOnboarded()) HomeRoute else WelcomeRoute) }
+    val backStack = remember { mutableStateListOf<Any>(if (AppContainer.hasSession()) HomeRoute else WelcomeRoute) }
     var showExitDialog by remember { mutableStateOf(false) }
     val activity = LocalContext.current.findActivity()
     // +1 / -1 while switching to a bottom tab on the right / left of the current one, else 0.
@@ -130,11 +131,11 @@ fun MoriartyApp() {
         entryProvider = entryProvider {
             entry<WelcomeRoute> {
                 val context = LocalContext.current
+                val google = rememberGoogleSignIn { AppContainer.startSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(HomeRoute) }
                 WelcomeScreen(
-                    // Sign-in isn't wired to a backend yet, so only guest play moves on.
-                    onGoogle = { Toast.makeText(context, "Google sign-in is coming soon", Toast.LENGTH_SHORT).show() },
-                    onEmail = { Toast.makeText(context, "Email sign-in is coming soon", Toast.LENGTH_SHORT).show() },
-                    onGuest = { AppContainer.completeOnboarding(); tabDirection[0] = 0; backStack.clear(); backStack.add(HomeRoute) },
+                    busy = google.busy,
+                    onGoogle = google.start,
+                    onGuest = { AppContainer.startSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(HomeRoute) },
                 )
             }
             entry<HomeRoute> {
@@ -189,8 +190,8 @@ fun MoriartyApp() {
                 ProgressScreen(vm, ::openRoot)
             }
             entry<ProfileRoute> {
-                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository) }
-                ProfileScreen(vm, { open(SettingsRoute) }, ::openRoot)
+                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository, AppContainer.accounts) }
+                ProfileScreen(vm, { open(SettingsRoute) }, ::openRoot, onLoggedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
             entry<SettingsRoute> {
                 val vm = viewModel { SettingsViewModel() }

@@ -3,12 +3,12 @@ package com.moriartystudio.moriarty.feature.welcome.presentation
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,7 +44,7 @@ private val Blob = Color(0xFFDCD3FB)
 
 /** First screen on a fresh install: brand, one line of promise, then straight to signing in. */
 @Composable
-fun WelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit, onGuest: () -> Unit) {
+fun WelcomeScreen(onGoogle: () -> Unit, onGuest: () -> Unit, busy: Boolean = false) {
     Box(
         Modifier
             .fillMaxSize()
@@ -81,28 +80,28 @@ fun WelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit, onGuest: () -> Unit
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp),
             )
-            AuthButton(onGoogle) {
-                Image(painterResource(R.drawable.ic_google_g), null, Modifier.size(24.dp))
-                Spacer(Modifier.width(14.dp))
-                Text("Continue with Google", style = MaterialTheme.typography.titleMedium, color = Ink)
+            AuthButton(onGoogle, enabled = !busy) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(22.dp), color = Indigo, strokeWidth = 2.5.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Text("Signing in…", style = MaterialTheme.typography.titleMedium, color = Ink)
+                } else {
+                    Image(painterResource(R.drawable.ic_google_g), null, Modifier.size(24.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Text("Continue with Google", style = MaterialTheme.typography.titleMedium, color = Ink)
+                }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 HorizontalDivider(Modifier.weight(1f), color = Blob)
                 Text("or", style = MaterialTheme.typography.titleMedium, color = Indigo, modifier = Modifier.padding(horizontal = 16.dp))
                 HorizontalDivider(Modifier.weight(1f), color = Blob)
             }
-            AuthButton(onEmail, outlined = true) {
-                Icon(Icons.Outlined.MailOutline, null, tint = Indigo, modifier = Modifier.size(24.dp))
+            AuthButton(onGuest, outlined = true, enabled = !busy) {
+                Icon(Icons.Outlined.PersonOutline, null, tint = Indigo, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(14.dp))
-                Text("Continue with Email", style = MaterialTheme.typography.titleMedium, color = Ink)
+                Text("Play as guest", style = MaterialTheme.typography.titleMedium, color = Ink)
             }
-            // No accounts exist yet, so guest play is the way into the app for now.
-            Text(
-                "Play as guest",
-                style = MaterialTheme.typography.titleMedium,
-                color = Indigo,
-                modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onGuest).padding(horizontal = 20.dp, vertical = 12.dp),
-            )
+            Spacer(Modifier.height(18.dp))
             Text(
                 buildAnnotatedString {
                     append("By continuing, you agree to our\n")
@@ -123,10 +122,11 @@ fun WelcomeScreen(onGoogle: () -> Unit, onEmail: () -> Unit, onGuest: () -> Unit
 private val Headline @Composable get() = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp, textAlign = TextAlign.Center)
 
 @Composable
-private fun AuthButton(onClick: () -> Unit, outlined: Boolean = false, content: @Composable RowScope.() -> Unit) {
+private fun AuthButton(onClick: () -> Unit, outlined: Boolean = false, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(50)
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = shape,
         color = if (outlined) Color.White.copy(alpha = 0.45f) else Color.White,
         border = if (outlined) BorderStroke(1.5.dp, Blob) else null,

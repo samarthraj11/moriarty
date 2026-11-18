@@ -14,6 +14,11 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.moriartystudio.moriarty.app.AppContainer
+import com.moriartystudio.moriarty.domain.account.Account
+import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,25 +39,29 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (RootDestination) -> Unit) {
+fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (RootDestination) -> Unit, onLoggedOut: () -> Unit) {
     val state by viewModel.collectAsState()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val google = rememberGoogleSignIn { viewModel.refresh() }
     LaunchedEffect(Unit) { viewModel.refresh() }
     viewModel.collectSideEffect {
         when (it) {
             ProfileSideEffect.OpenSettings -> onSettings()
-            ProfileSideEffect.LoggedOut -> Toast.makeText(context, "Logged out", Toast.LENGTH_SHORT).show()
+            ProfileSideEffect.LoggedOut -> scope.launch { AppContainer.googleSignIn.signOut(context); onLoggedOut() }
             ProfileSideEffect.ProgressReset -> Toast.makeText(context, "Progress reset", Toast.LENGTH_SHORT).show()
         }
     }
     val profile = state.profile ?: return
     MoriartyPage(title = "Profile", subtitle = "You and your case file", bottomBar = { MoriartyBottomBar(RootDestination.Profile, onRoot) }) {
         ProfileContent(
+            account = state.account,
             name = profile.name,
+            busy = google.busy,
             solved = profile.solved,
             version = rememberAppVersion(),
             onSettings = viewModel::settings,
-            onBackUp = {},
+            onBackUp = google.start,
             onReset = viewModel::askReset,
             onLogout = viewModel::askLogout,
         )
@@ -79,7 +88,9 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
 
 @Composable
 internal fun ProfileContent(
+    account: Account?,
     name: String,
+    busy: Boolean,
     solved: Int,
     version: String,
     onSettings: () -> Unit,
@@ -88,12 +99,12 @@ internal fun ProfileContent(
     onLogout: () -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar()
+        Avatar((account?.name ?: name).take(1).uppercase())
         Spacer(Modifier.height(14.dp))
-        Text(name, style = MaterialTheme.typography.headlineMedium, color = Ink)
-        Text("Guest · progress lives on this phone", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+        Text(account?.name ?: name, style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Text(account?.email ?: "Guest · progress lives on this phone", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         Spacer(Modifier.height(22.dp))
-        BackupCard(solved, onBackUp)
+        if (account == null) BackupCard(solved, busy, onBackUp) else SignedInCard()
         Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth()) {
             Text("Settings", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp), color = Ink, modifier = Modifier.padding(bottom = 6.dp))
@@ -103,7 +114,7 @@ internal fun ProfileContent(
             SettingRow(Icons.Outlined.RestartAlt, "Reset progress", onReset, color = ErrorCoral, chevron = false, divider = false)
         }
         Spacer(Modifier.height(28.dp))
-        OutlinedButton(
+        if (account != null) OutlinedButton(
             onClick = onLogout,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(20.dp),
@@ -122,14 +133,28 @@ internal fun ProfileContent(
 
 /** The mark initial on indigo, wrapped in a thin gold ring like the Progress stamp. */
 @Composable
-private fun Avatar() {
+private fun Avatar(initial: String) {
     Box(Modifier.size(92.dp).border(2.5.dp, Gold, CircleShape).padding(6.dp).background(Indigo, CircleShape), contentAlignment = Alignment.Center) {
-        Text("M", style = MaterialTheme.typography.displaySmall, color = Color.White)
+        Text(initial, style = MaterialTheme.typography.displaySmall, color = Color.White)
     }
 }
 
 @Composable
-private fun BackupCard(solved: Int, onBackUp: () -> Unit) {
+private fun SignedInCard() {
+    Row(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).background(SuccessGreen.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Check, null, tint = SuccessGreen, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text("Signed in with Google", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text("Your account is linked to this phone.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+        }
+    }
+}
+
+@Composable
+private fun BackupCard(solved: Int, busy: Boolean, onBackUp: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(22.dp)).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).background(CategoryDeduction.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
@@ -146,7 +171,7 @@ private fun BackupCard(solved: Int, onBackUp: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        MoriartyPrimaryButton("Continue with Google", onBackUp)
+        MoriartyPrimaryButton(if (busy) "Signing in…" else "Continue with Google", onBackUp, enabled = !busy)
     }
 }
 

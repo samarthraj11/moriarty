@@ -1,14 +1,15 @@
 package com.moriartystudio.moriarty.feature.profile.presentation
 
 import androidx.lifecycle.ViewModel
+import com.moriartystudio.moriarty.data.account.AccountStore
 import com.moriartystudio.moriarty.domain.repository.GameRepository
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 
-class ProfileViewModel(private val repository: GameRepository) : ViewModel(), OrbitContainerHost<ProfileState, ProfileState, ProfileSideEffect> {
-    override val container = orbitContainer<ProfileState, ProfileSideEffect>(ProfileState(profile = repository.profile()))
+class ProfileViewModel(private val repository: GameRepository, private val accounts: AccountStore) : ViewModel(), OrbitContainerHost<ProfileState, ProfileState, ProfileSideEffect> {
+    override val container = orbitContainer<ProfileState, ProfileSideEffect>(ProfileState(profile = repository.profile(), account = accounts.current()))
 
-    fun refresh() = intent { reduce { state.copy(profile = repository.profile()) } }
+    fun refresh() = intent { reduce { state.copy(profile = repository.profile(), account = accounts.current()) } }
     fun settings() = intent { postSideEffect(ProfileSideEffect.OpenSettings) }
 
     fun askReset() = intent { reduce { state.copy(confirmReset = true) } }
@@ -19,11 +20,12 @@ class ProfileViewModel(private val repository: GameRepository) : ViewModel(), Or
         postSideEffect(ProfileSideEffect.ProgressReset)
     }
 
-    // There is no account system yet, so logging out has nothing to sign out of; progress stays on the device.
+    // Signing out only forgets the Google account on this phone; solves and points stay.
     fun askLogout() = intent { reduce { state.copy(confirmLogout = true) } }
     fun dismissLogout() = intent { reduce { state.copy(confirmLogout = false) } }
     fun logout() = intent {
-        reduce { state.copy(confirmLogout = false) }
+        accounts.clear()
+        reduce { state.copy(confirmLogout = false, account = null) }
         postSideEffect(ProfileSideEffect.LoggedOut)
     }
 }

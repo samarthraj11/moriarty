@@ -1,4 +1,10 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+// Backend config lives in local.properties (never committed): GOOGLE_WEB_CLIENT_ID, SUPABASE_URL, SUPABASE_ANON_KEY
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -16,10 +22,14 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        for (key in listOf("GOOGLE_WEB_CLIENT_ID", "SUPABASE_URL", "SUPABASE_ANON_KEY")) {
+            buildConfigField("String", key, "\"${localProperties.getProperty(key, "")}\"")
+        }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
@@ -49,6 +59,9 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.orbit.compose)
     implementation(libs.orbit.viewmodel)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.googleid)
 
     testImplementation(libs.junit)
     testImplementation(libs.json)

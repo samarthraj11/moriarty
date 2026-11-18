@@ -1,0 +1,60 @@
+package com.moriartystudio.moriarty.data.account
+
+import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.moriartystudio.moriarty.domain.account.Account
+
+sealed interface GoogleSignInResult {
+    /** [googleId] is Google's stable id for the account, used to find or create our own user row. */
+    data class Success(val account: Account, val googleId: String) : GoogleSignInResult
+    /** The player closed the account chooser. */
+    data object Cancelled : GoogleSignInResult
+    /** No web client ID is configured in local.properties. */
+    data object NotConfigured : GoogleSignInResult
+    data class Failed(val reason: String?) : GoogleSignInResult
+}
+
+/** Google sign-in through Android's Credential Manager (the account chooser sheet). */
+class GoogleSignInClient(private val webClientId: String) {
+    val isConfigured: Boolean get() = webClientId.isNotBlank()
+
+    /** [activityContext] must be an Activity so the chooser can be shown on top of it. */
+    suspend fun signIn(activityContext: Context): GoogleSignInResult {
+        if (!isConfigured) return GoogleSignInResult.NotConfigured
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(GetSignInWithGoogleOption.Builder(webClientId).build())
+            .build()
+        return try {
+            val credential = CredentialManager.create(activityContext).getCredential(activityContext, request).credential
+            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                val google = GoogleIdTokenCredential.createFrom(credential.data)
+                val googleId = GoogleIdToken.subject(google.idToken) ?: return GoogleSignInResult.Failed("No account id in token")
+                GoogleSignInResult.Success(
+                    Account(google.displayName ?: google.id.substringBefore('@'), google.id, google.profilePictureUri?.toString()),
+                    googleId,
+                )
+            } else {
+                GoogleSignInResult.Failed("Unexpected credential type")
+            }
+        } catch (_: GetCredentialCancellationException) {
+            GoogleSignInResult.Cancelled
+        } catch (e: GetCredentialException) {
+            GoogleSignInResult.Failed(e.message)
+        } catch (e: GoogleIdTokenParsingException) {
+            GoogleSignInResult.Failed(e.message)
+        }
+    }
+
+    /** Forgets the Google account so the chooser shows again next time. */
+    suspend fun signOut(context: Context) {
+        runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
+    }
+}
