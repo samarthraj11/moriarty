@@ -92,7 +92,7 @@ fun PuzzleContentRenderer(
                 is PuzzleContent.ClueList -> ClueList(content.clues, compact)
                 is PuzzleContent.Equations -> EquationList(content.rows, compact)
                 is PuzzleContent.OddOneOut -> OddOneOut(content, compact, choice)
-                is PuzzleContent.RouteGrid -> RouteGrid(content)
+                is PuzzleContent.RouteGrid -> RouteGrid(content, compact)
                 is PuzzleContent.Statements -> ClueList(content.statements, compact, showLetters = true, choice = choice)
             }
         }
@@ -358,8 +358,8 @@ private fun ShapeGlyph(token: VisualToken, modifier: Modifier) {
 }
 
 @Composable
-private fun RouteGrid(content: PuzzleContent.RouteGrid) {
-    Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+private fun RouteGrid(content: PuzzleContent.RouteGrid, compact: Boolean) {
+    Canvas(Modifier.fillMaxWidth().height(if (compact) 140.dp else 220.dp).padding(8.dp)) {
         val cell = minOf(size.width / content.columns, size.height / content.rows)
         val gridWidth = cell * content.columns
         val gridHeight = cell * content.rows
