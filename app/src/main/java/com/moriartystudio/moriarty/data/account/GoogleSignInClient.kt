@@ -7,6 +7,8 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -29,11 +31,21 @@ class GoogleSignInClient(private val webClientId: String) {
     /** [activityContext] must be an Activity so the chooser can be shown on top of it. */
     suspend fun signIn(activityContext: Context): GoogleSignInResult {
         if (!isConfigured) return GoogleSignInResult.NotConfigured
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(GetSignInWithGoogleOption.Builder(webClientId).build())
+        val manager = CredentialManager.create(activityContext)
+        // Listing every Google account on the phone, not only ones that have used this app, shows as a bottom sheet.
+        val bottomSheet = GetGoogleIdOption.Builder()
+            .setServerClientId(webClientId)
+            .setFilterByAuthorizedAccounts(false)
             .build()
         return try {
-            val credential = CredentialManager.create(activityContext).getCredential(activityContext, request).credential
+            val credential = try {
+                manager.getCredential(activityContext, GetCredentialRequest(listOf(bottomSheet))).credential
+            } catch (_: NoCredentialException) {
+                // The sheet has nothing to show with no account on the phone, or after repeated dismissals.
+                // Google's dialog still works then, and lets the player add an account.
+                val dialog = GetSignInWithGoogleOption.Builder(webClientId).build()
+                manager.getCredential(activityContext, GetCredentialRequest(listOf(dialog))).credential
+            }
             if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val google = GoogleIdTokenCredential.createFrom(credential.data)
                 val googleId = GoogleIdToken.subject(google.idToken) ?: return GoogleSignInResult.Failed("No account id in token")
