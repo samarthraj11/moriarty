@@ -50,7 +50,7 @@ import java.time.format.TextStyle as DayStyle
 import java.util.Locale
 
 // The dossier is a deep ink-indigo so it reads as a separate object from the indigo header above it.
-private val DossierInk = Color(0xFF171A45)
+private val DossierInk = Color(0xFF2A1E3D)
 
 @Composable
 fun ProgressScreen(viewModel: ProgressViewModel, onRoot: (RootDestination) -> Unit) {

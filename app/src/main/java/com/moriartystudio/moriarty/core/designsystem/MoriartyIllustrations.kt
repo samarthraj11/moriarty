@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.moriartystudio.moriarty.ui.theme.Mist
+import com.moriartystudio.moriarty.ui.theme.IndigoLight
+import com.moriartystudio.moriarty.ui.theme.Lavender
 import com.moriartystudio.moriarty.ui.theme.Amber
 import com.moriartystudio.moriarty.ui.theme.Indigo
 import com.moriartystudio.moriarty.ui.theme.IndigoDark
@@ -71,7 +74,7 @@ fun GeometricMirrorHero(modifier: Modifier = Modifier) {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color(0xFFC5CBFF), Indigo, IndigoDark),
+                listOf(Lavender, Indigo, IndigoDark),
                 center = Offset(w * .29f, h * .42f),
                 radius = w * .18f,
             ),
@@ -80,7 +83,7 @@ fun GeometricMirrorHero(modifier: Modifier = Modifier) {
         )
         drawCircle(Color.White.copy(alpha = .32f), w * .025f, Offset(w * .25f, h * .37f))
         drawCircle(
-            brush = Brush.radialGradient(listOf(Frost, Color(0xFF7985FF), IndigoDark)),
+            brush = Brush.radialGradient(listOf(Frost, IndigoLight, IndigoDark)),
             radius = w * .066f,
             center = Offset(w * .79f, h * .57f),
         )
@@ -134,7 +137,7 @@ fun MirrorClockIllustration(modifier: Modifier = Modifier) {
 
         drawIsoBlock(w * .08f, h * .66f, w * .20f, h * .20f, w * .04f, Indigo)
         drawCircle(
-            brush = Brush.radialGradient(listOf(Frost, Color(0xFF7985FF), IndigoDark)),
+            brush = Brush.radialGradient(listOf(Frost, IndigoLight, IndigoDark)),
             radius = w * .07f,
             center = Offset(w * .18f, h * .63f),
         )
@@ -171,7 +174,7 @@ fun SignalIllustration(modifier: Modifier = Modifier) {
         drawIsoBlock(w * .54f, h * .64f, w * .15f, h * .19f, w * .035f, Ivory)
         drawIsoBlock(w * .72f, h * .55f, w * .17f, h * .28f, w * .04f, Indigo)
         drawCircle(
-            brush = Brush.radialGradient(listOf(Frost, Color(0xFF7985FF), IndigoDark)),
+            brush = Brush.radialGradient(listOf(Frost, IndigoLight, IndigoDark)),
             radius = w * .085f,
             center = Offset(w * .59f, h * .57f),
         )
@@ -181,7 +184,7 @@ fun SignalIllustration(modifier: Modifier = Modifier) {
 @Composable
 fun SmallGeometryThumbnail(modifier: Modifier = Modifier, accent: Color = Peach) {
     Canvas(modifier) {
-        drawRoundRect(Color(0xFFE9EBFA), cornerRadius = CornerRadius(18f, 18f))
+        drawRoundRect(Frost, cornerRadius = CornerRadius(18f, 18f))
         drawIsoBlock(size.width * .13f, size.height * .55f, size.width * .29f, size.height * .28f, size.width * .05f, Indigo)
         drawIsoBlock(size.width * .47f, size.height * .37f, size.width * .30f, size.height * .46f, size.width * .05f, accent)
         drawCircle(Frost, size.width * .13f, Offset(size.width * .47f, size.height * .34f))
@@ -198,7 +201,7 @@ private fun IllustrationSurface(
             .clip(RoundedCornerShape(30.dp))
             .background(
                 Brush.linearGradient(
-                    listOf(Paper, Color(0xFFF4F5FD), Color(0xFFE9EBFA)),
+                    listOf(Paper, Ivory, Frost),
                 ),
             ),
     ) {
@@ -224,7 +227,7 @@ private fun DrawScope.drawMirror(
     drawPath(
         mirror,
         Brush.linearGradient(
-            listOf(Color(0xFFEEF0FB), Color(0xFFC9CEF5), Color(0xFFF6F7FE)),
+            listOf(Mist, Lavender, Ivory),
             start = Offset(left, top),
             end = Offset(right, bottom),
         ),

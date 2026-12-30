@@ -15,18 +15,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val Ink = Color(0xFF12142B)
-val InkMuted = Color(0xFF6A6F8F)
-val Ivory = Color.White
-val Paper = Color(0xFFF4F5FD)
-val IndigoDark = Color(0xFF3E4BE0)
-val SoftFrost = Color(0xFFF4F5FD)
+val Ink = Color(0xFF24232B)
+val InkMuted = Color(0xFF6B6673)
+val Ivory = Color(0xFFF7F1E6)
+val Paper = Color(0xFFFFFFFF)
+val IndigoDark = Color(0xFF3B2455)
+val SoftFrost = Color(0xFFF1ECF6)
 val Peach = Color(0xFFFF9272)
 val SoftPeach = Color(0xFFFFE3DA)
-val Amber = Color(0xFFF5B52E)
-val SoftAmber = Color(0xFFFFF1CF)
-val Line = Color(0xFFE3E5F6)
-val Mist = Color(0xFFEEF0FB)
+val Amber = Color(0xFFC69A4B)
+val SoftAmber = Color(0xFFF5E9CF)
+val Line = Color(0xFFE6DECF)
+val Mist = Color(0xFFF0E9DB)
 val ErrorCoral = Color(0xFFE96952)
 
 private val MoriartyColorScheme = lightColorScheme(

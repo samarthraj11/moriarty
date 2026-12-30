@@ -33,7 +33,7 @@ import com.moriartystudio.moriarty.ui.theme.*
 
 @Composable
 fun MoriartyPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, trailing: @Composable (() -> Unit)? = null) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().height(58.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White, disabledContainerColor = Color(0xFFD9DCEF), disabledContentColor = Color(0xFF8D91B5))) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().height(58.dp), shape = RoundedCornerShape(22.dp), colors = ButtonDefaults.buttonColors(containerColor = Indigo, contentColor = Color.White, disabledContainerColor = Color(0xFFE3DCEA), disabledContentColor = Color(0xFF8E849B))) {
         Text(text, style = MaterialTheme.typography.titleMedium)
         if (trailing != null) { Spacer(Modifier.size(10.dp)); trailing() }
     }

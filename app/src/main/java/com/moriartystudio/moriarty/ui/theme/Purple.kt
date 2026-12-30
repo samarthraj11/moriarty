@@ -3,22 +3,22 @@ package com.moriartystudio.moriarty.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Indigo palette from the purple redesign.
-val Indigo = Color(0xFF5262FB)
-val IndigoLight = Color(0xFF7985FF)
-val Lavender = Color(0xFF9DA6FB)
-val Frost = Color(0xFFE9EBFA)
-val Night = Color(0xFF0F0F0F)
+// "Classic Detective" palette: plum, parchment and brass. The Indigo names are kept so call sites don't churn.
+val Indigo = Color(0xFF50336F)
+val IndigoLight = Color(0xFF6E4E93)
+val Lavender = Color(0xFFB4A7D6)
+val Frost = Color(0xFFECE6F4)
+val Night = Color(0xFF24232B)
 
-val GoldLight = Color(0xFFFFE08A)
-val Gold = Color(0xFFF5B52E)
-val GoldDark = Color(0xFFC98512)
+val GoldLight = Color(0xFFE6CC92)
+val Gold = Color(0xFFC69A4B)
+val GoldDark = Color(0xFF8F6A28)
 
 val IndigoGradient = Brush.linearGradient(listOf(Indigo, IndigoLight))
 
 // One colour per puzzle category, used for tiles, progress and accents everywhere.
-val CategoryPattern = Color(0xFFF5B52E)
-val CategorySpatial = Color(0xFF5262FB)
+val CategoryPattern = Color(0xFFC69A4B)
+val CategorySpatial = Color(0xFF50336F)
 val CategoryDeduction = Color(0xFFFF7A5C)
 val CategoryLogic = Color(0xFF1BB3A0)
 

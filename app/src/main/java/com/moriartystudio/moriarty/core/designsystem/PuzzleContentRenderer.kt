@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.moriartystudio.moriarty.ui.theme.Lavender
 import com.moriartystudio.moriarty.core.model.PuzzleContent
 import com.moriartystudio.moriarty.core.model.PuzzleAnswerVisual
 import com.moriartystudio.moriarty.core.model.ShapeKind
@@ -68,7 +69,7 @@ fun PuzzleContentRenderer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF1F2FF))
+                .background(Frost)
                 .padding(if (compact) 14.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -303,7 +304,7 @@ private fun TokenTile(token: VisualToken?, size: Int) {
 
 @Composable
 private fun ShapeGlyph(token: VisualToken, modifier: Modifier) {
-    val colors = listOf(Indigo, Peach, Amber, Color(0xFF9DA6FB))
+    val colors = listOf(Indigo, Peach, Amber, Lavender)
     val color = colors[token.accentIndex.mod(colors.size)]
     Canvas(modifier) {
         rotate(token.rotationDegrees) {
