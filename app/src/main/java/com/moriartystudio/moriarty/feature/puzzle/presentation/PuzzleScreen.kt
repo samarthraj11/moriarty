@@ -77,6 +77,7 @@ import com.moriartystudio.moriarty.core.designsystem.DifficultyPill
 import com.moriartystudio.moriarty.core.designsystem.IconCircle
 import com.moriartystudio.moriarty.core.designsystem.PuzzleAnswerVisualRenderer
 import com.moriartystudio.moriarty.core.designsystem.PuzzleContentRenderer
+import com.moriartystudio.moriarty.core.designsystem.choiceLabels
 import com.moriartystudio.moriarty.core.designsystem.TopBar
 import com.moriartystudio.moriarty.core.model.PuzzleAnswerVisual
 import com.moriartystudio.moriarty.ui.theme.Amber
@@ -134,12 +135,25 @@ fun PuzzleScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(puzzle.prompt, style = MaterialTheme.typography.headlineMedium, color = Ink)
+            // Answers the question already shows are tapped right there; only the others get a card below.
+            val inQuestion = puzzle.content.choiceLabels()
             PuzzleContentRenderer(
                 content = puzzle.content,
                 modifier = Modifier.fillMaxWidth().height(260.dp),
+                choice = { label, modifier, content ->
+                    AnswerCard(
+                        text = label,
+                        correct = state.correctAnswer == label,
+                        accent = categoryColor(puzzle.category),
+                        incorrect = label in state.wrongOptions,
+                        onClick = { viewModel.select(label) },
+                        modifier = modifier,
+                        content = content,
+                    )
+                },
             )
             Spacer(Modifier.height(2.dp))
-            puzzle.options.chunked(2).forEach { row ->
+            puzzle.options.filterNot { it in inQuestion }.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { answer ->
                         AnswerOption(
@@ -152,7 +166,7 @@ fun PuzzleScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                    if (row.size == 1 && inQuestion.isEmpty()) Spacer(Modifier.weight(1f))
                 }
             }
             if (state.status == AnswerStatus.Incorrect) {
@@ -216,6 +230,36 @@ private fun AnswerOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    AnswerCard(text, correct, accent, incorrect, onClick, modifier.height(if (visual == null) 72.dp else 96.dp)) {
+        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+            if (visual == null) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (incorrect) ErrorCoral else Ink,
+                )
+            } else {
+                val visualModifier = when (visual) {
+                    is PuzzleAnswerVisual.Token -> Modifier.size(50.dp)
+                    is PuzzleAnswerVisual.TokenGroup -> Modifier.width(112.dp).height(48.dp)
+                }
+                PuzzleAnswerVisualRenderer(visual, visualModifier)
+            }
+        }
+    }
+}
+
+/** A tappable answer with its right/wrong look and motion, around whatever it offers. */
+@Composable
+private fun AnswerCard(
+    text: String,
+    correct: Boolean,
+    accent: Color,
+    incorrect: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val borderColor = when {
         incorrect -> ErrorCoral
         correct -> Indigo
@@ -251,7 +295,6 @@ private fun AnswerOption(
     val pressScale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "press")
     Surface(
         modifier = modifier
-            .height(if (visual == null) 72.dp else 96.dp)
             .graphicsLayer {
                 translationX = shake.value * density
                 scaleX = pressScale * pop.value
@@ -267,26 +310,14 @@ private fun AnswerOption(
         color = containerColor,
         border = BorderStroke(if (correct || incorrect) 1.5.dp else 1.dp, borderColor),
     ) {
-        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-            if (visual == null) {
-                Text(
-                    text,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (incorrect) ErrorCoral else Ink,
-                )
-            } else {
-                val visualModifier = when (visual) {
-                    is PuzzleAnswerVisual.Token -> Modifier.size(50.dp)
-                    is PuzzleAnswerVisual.TokenGroup -> Modifier.width(112.dp).height(48.dp)
-                }
-                PuzzleAnswerVisualRenderer(visual, visualModifier)
-            }
+        Box(contentAlignment = Alignment.Center) {
+            content()
             if (correct) {
                 Icon(
                     Icons.Filled.CheckCircle,
                     "Correct",
                     tint = Indigo,
-                    modifier = Modifier.align(Alignment.TopEnd).size(23.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(23.dp),
                 )
             }
         }
