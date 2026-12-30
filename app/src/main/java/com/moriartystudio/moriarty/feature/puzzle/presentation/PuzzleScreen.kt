@@ -1,9 +1,9 @@
 package com.moriartystudio.moriarty.feature.puzzle.presentation
 
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
-import androidx.compose.ui.draw.clip
+import com.moriartystudio.moriarty.ui.theme.SuccessGreenEdge
+import com.moriartystudio.moriarty.ui.theme.Mist
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.border
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.ui.unit.sp
@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.moriartystudio.moriarty.core.designsystem.DepthButton
 import com.moriartystudio.moriarty.core.designsystem.DifficultyPill
 import com.moriartystudio.moriarty.core.designsystem.IconCircle
 import com.moriartystudio.moriarty.core.designsystem.PuzzleAnswerVisualRenderer
@@ -408,30 +409,12 @@ internal fun SolvedBar(nextLabel: String = "Next", onRetry: () -> Unit, onNext: 
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .border(2.dp, Indigo, RoundedCornerShape(28.dp))
-                    .clickable(onClick = onRetry),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            DepthButton(onClick = onRetry, face = Mist, edge = Color(0xFFD6C9AC), modifier = Modifier.weight(1f)) {
                 Icon(Icons.Outlined.Replay, null, tint = Indigo, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Retry", color = Indigo, style = MaterialTheme.typography.titleMedium)
             }
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(SuccessGreen)
-                    .clickable(onClick = onNext),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            DepthButton(onClick = onNext, face = SuccessGreen, edge = SuccessGreenEdge, modifier = Modifier.weight(1f)) {
                 Text(nextLabel, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Color.White, modifier = Modifier.size(22.dp))

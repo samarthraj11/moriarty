@@ -31,3 +31,4 @@ fun categoryColor(category: com.moriartystudio.moriarty.core.model.PuzzleCategor
 
 // Confirming / moving-on actions after a success.
 val SuccessGreen = Color(0xFF2EAD62)
+val SuccessGreenEdge = Color(0xFF22894B)
