@@ -139,7 +139,7 @@ fun MoriartyApp() {
                 )
             }
             entry<HomeRoute> {
-                val vm = viewModel { HomeViewModel(AppContainer.gameRepository) }
+                val vm = viewModel { HomeViewModel(AppContainer.gameRepository, AppContainer.accounts) }
                 HomeScreen(vm, { open(PuzzleRoute(it)) }, { open(LevelsRoute) }, ::openRoot, { openRoot(RootDestination.Profile) }, { open(CategoryRoute(it)) })
             }
             entry<CategoryRoute> { route ->

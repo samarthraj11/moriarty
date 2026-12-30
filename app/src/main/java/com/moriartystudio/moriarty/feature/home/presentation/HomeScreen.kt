@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moriartystudio.moriarty.app.navigation.RootDestination
 import com.moriartystudio.moriarty.core.designsystem.MoriartyBottomBar
@@ -194,7 +195,13 @@ private fun HomeHeader(state: HomeState, onProfile: () -> Unit) {
                 color = Color.White.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodyMedium
             )
-            Text("Moriarty", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(
+                state.firstName ?: "Detective",
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         StatPill {
             Icon(
