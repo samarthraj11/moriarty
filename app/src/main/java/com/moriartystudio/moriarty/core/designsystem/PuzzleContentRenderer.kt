@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.moriartystudio.moriarty.ui.theme.Lavender
 import com.moriartystudio.moriarty.core.model.PuzzleContent
 import com.moriartystudio.moriarty.core.model.PuzzleAnswerVisual
 import com.moriartystudio.moriarty.core.model.ShapeKind
@@ -53,11 +54,22 @@ import com.moriartystudio.moriarty.ui.theme.Peach
 import com.moriartystudio.moriarty.ui.theme.SoftAmber
 import com.moriartystudio.moriarty.ui.theme.SoftPeach
 
+/** Draws one tappable answer around [content], which is a part of the question itself. */
+typealias ChoiceSlot = @Composable (label: String, modifier: Modifier, content: @Composable () -> Unit) -> Unit
+
+/** The answers a puzzle shows inside its own question, so they are tapped there instead of repeated below. */
+fun PuzzleContent.choiceLabels(): List<String> = when (this) {
+    is PuzzleContent.OddOneOut -> List(groups.size) { ('A' + it).toString() }
+    is PuzzleContent.Statements -> List(statements.size) { ('A' + it).toString() }
+    else -> emptyList()
+}
+
 @Composable
 fun PuzzleContentRenderer(
     content: PuzzleContent,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    choice: ChoiceSlot? = null,
 ) {
     Surface(
         modifier = modifier,
@@ -68,7 +80,7 @@ fun PuzzleContentRenderer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFF1F2FF))
+                .background(Frost)
                 .padding(if (compact) 14.dp else 20.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -79,9 +91,9 @@ fun PuzzleContentRenderer(
                 is PuzzleContent.RotationSequence -> RotationSequence(content, compact)
                 is PuzzleContent.ClueList -> ClueList(content.clues, compact)
                 is PuzzleContent.Equations -> EquationList(content.rows, compact)
-                is PuzzleContent.OddOneOut -> OddOneOut(content, compact)
-                is PuzzleContent.RouteGrid -> RouteGrid(content)
-                is PuzzleContent.Statements -> ClueList(content.statements, compact, showLetters = true)
+                is PuzzleContent.OddOneOut -> OddOneOut(content, compact, choice)
+                is PuzzleContent.RouteGrid -> RouteGrid(content, compact)
+                is PuzzleContent.Statements -> ClueList(content.statements, compact, showLetters = true, choice = choice)
             }
         }
     }
@@ -175,25 +187,29 @@ private fun RotationSequence(content: PuzzleContent.RotationSequence, compact: B
 }
 
 @Composable
-private fun ClueList(clues: List<String>, compact: Boolean, showLetters: Boolean = false) {
+private fun ClueList(clues: List<String>, compact: Boolean, showLetters: Boolean = false, choice: ChoiceSlot? = null) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 10.dp),
     ) {
         clues.forEachIndexed { index, clue ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Ivory, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(28.dp).background(Frost, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(if (showLetters) ('A' + index).toString() else "${index + 1}", color = IndigoDark, fontWeight = FontWeight.Bold)
+            val label = if (showLetters) ('A' + index).toString() else "${index + 1}"
+            val row: @Composable () -> Unit = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(28.dp).background(Frost, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(label, color = IndigoDark, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(clue, style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = Ink)
                 }
-                Spacer(Modifier.width(10.dp))
-                Text(clue, style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, color = Ink)
             }
+            if (choice != null) choice(label, Modifier.fillMaxWidth(), row)
+            else Box(Modifier.fillMaxWidth().background(Ivory, RoundedCornerShape(14.dp))) { row() }
         }
     }
 }
@@ -263,24 +279,26 @@ private fun EquationList(rows: List<String>, compact: Boolean) {
 }
 
 @Composable
-private fun OddOneOut(content: PuzzleContent.OddOneOut, compact: Boolean) {
+private fun OddOneOut(content: PuzzleContent.OddOneOut, compact: Boolean, choice: ChoiceSlot?) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         content.groups.chunked(2).forEachIndexed { rowIndex, groups ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 groups.forEachIndexed { columnIndex, group ->
                     val label = ('A'.code + rowIndex * 2 + columnIndex).toChar().toString()
-                    Column(
-                        modifier = Modifier
-                            .background(Ivory, RoundedCornerShape(16.dp))
-                            .padding(if (compact) 8.dp else 11.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(label, color = InkMuted, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(5.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            group.forEach { ShapeGlyph(it, Modifier.size(if (compact) 27.dp else 34.dp)) }
+                    val tile: @Composable () -> Unit = {
+                        Column(
+                            modifier = Modifier.padding(if (compact) 8.dp else 11.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(label, color = InkMuted, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(5.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                group.forEach { ShapeGlyph(it, Modifier.size(if (compact) 27.dp else 34.dp)) }
+                            }
                         }
                     }
+                    if (choice != null) choice(label, Modifier, tile)
+                    else Box(Modifier.background(Ivory, RoundedCornerShape(16.dp))) { tile() }
                 }
             }
         }
@@ -303,7 +321,7 @@ private fun TokenTile(token: VisualToken?, size: Int) {
 
 @Composable
 private fun ShapeGlyph(token: VisualToken, modifier: Modifier) {
-    val colors = listOf(Indigo, Peach, Amber, Color(0xFF9DA6FB))
+    val colors = listOf(Indigo, Peach, Amber, Lavender)
     val color = colors[token.accentIndex.mod(colors.size)]
     Canvas(modifier) {
         rotate(token.rotationDegrees) {
@@ -340,8 +358,8 @@ private fun ShapeGlyph(token: VisualToken, modifier: Modifier) {
 }
 
 @Composable
-private fun RouteGrid(content: PuzzleContent.RouteGrid) {
-    Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+private fun RouteGrid(content: PuzzleContent.RouteGrid, compact: Boolean) {
+    Canvas(Modifier.fillMaxWidth().height(if (compact) 140.dp else 220.dp).padding(8.dp)) {
         val cell = minOf(size.width / content.columns, size.height / content.rows)
         val gridWidth = cell * content.columns
         val gridHeight = cell * content.rows

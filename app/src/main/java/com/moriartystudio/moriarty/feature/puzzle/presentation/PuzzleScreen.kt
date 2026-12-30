@@ -1,9 +1,9 @@
 package com.moriartystudio.moriarty.feature.puzzle.presentation
 
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
-import androidx.compose.ui.draw.clip
+import com.moriartystudio.moriarty.ui.theme.SuccessGreenEdge
+import com.moriartystudio.moriarty.ui.theme.Mist
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.border
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.ui.unit.sp
@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -73,10 +74,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.moriartystudio.moriarty.core.designsystem.DepthButton
 import com.moriartystudio.moriarty.core.designsystem.DifficultyPill
 import com.moriartystudio.moriarty.core.designsystem.IconCircle
 import com.moriartystudio.moriarty.core.designsystem.PuzzleAnswerVisualRenderer
 import com.moriartystudio.moriarty.core.designsystem.PuzzleContentRenderer
+import com.moriartystudio.moriarty.core.designsystem.choiceLabels
 import com.moriartystudio.moriarty.core.designsystem.TopBar
 import com.moriartystudio.moriarty.core.model.PuzzleAnswerVisual
 import com.moriartystudio.moriarty.ui.theme.Amber
@@ -134,12 +137,26 @@ fun PuzzleScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(puzzle.prompt, style = MaterialTheme.typography.headlineMedium, color = Ink)
+            // Answers the question already shows are tapped right there; only the others get a card below.
+            val inQuestion = puzzle.content.choiceLabels()
             PuzzleContentRenderer(
                 content = puzzle.content,
-                modifier = Modifier.fillMaxWidth().height(260.dp),
+                // A minimum only: long clue lists make the box taller and the page scrolls.
+                modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp),
+                choice = { label, modifier, content ->
+                    AnswerCard(
+                        text = label,
+                        correct = state.correctAnswer == label,
+                        accent = categoryColor(puzzle.category),
+                        incorrect = label in state.wrongOptions,
+                        onClick = { viewModel.select(label) },
+                        modifier = modifier,
+                        content = content,
+                    )
+                },
             )
             Spacer(Modifier.height(2.dp))
-            puzzle.options.chunked(2).forEach { row ->
+            puzzle.options.filterNot { it in inQuestion }.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { answer ->
                         AnswerOption(
@@ -152,7 +169,7 @@ fun PuzzleScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                    if (row.size == 1 && inQuestion.isEmpty()) Spacer(Modifier.weight(1f))
                 }
             }
             if (state.status == AnswerStatus.Incorrect) {
@@ -216,6 +233,36 @@ private fun AnswerOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    AnswerCard(text, correct, accent, incorrect, onClick, modifier.height(if (visual == null) 72.dp else 96.dp)) {
+        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+            if (visual == null) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (incorrect) ErrorCoral else Ink,
+                )
+            } else {
+                val visualModifier = when (visual) {
+                    is PuzzleAnswerVisual.Token -> Modifier.size(50.dp)
+                    is PuzzleAnswerVisual.TokenGroup -> Modifier.width(112.dp).height(48.dp)
+                }
+                PuzzleAnswerVisualRenderer(visual, visualModifier)
+            }
+        }
+    }
+}
+
+/** A tappable answer with its right/wrong look and motion, around whatever it offers. */
+@Composable
+private fun AnswerCard(
+    text: String,
+    correct: Boolean,
+    accent: Color,
+    incorrect: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val borderColor = when {
         incorrect -> ErrorCoral
         correct -> Indigo
@@ -251,7 +298,6 @@ private fun AnswerOption(
     val pressScale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "press")
     Surface(
         modifier = modifier
-            .height(if (visual == null) 72.dp else 96.dp)
             .graphicsLayer {
                 translationX = shake.value * density
                 scaleX = pressScale * pop.value
@@ -267,26 +313,14 @@ private fun AnswerOption(
         color = containerColor,
         border = BorderStroke(if (correct || incorrect) 1.5.dp else 1.dp, borderColor),
     ) {
-        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-            if (visual == null) {
-                Text(
-                    text,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (incorrect) ErrorCoral else Ink,
-                )
-            } else {
-                val visualModifier = when (visual) {
-                    is PuzzleAnswerVisual.Token -> Modifier.size(50.dp)
-                    is PuzzleAnswerVisual.TokenGroup -> Modifier.width(112.dp).height(48.dp)
-                }
-                PuzzleAnswerVisualRenderer(visual, visualModifier)
-            }
+        Box(contentAlignment = Alignment.Center) {
+            content()
             if (correct) {
                 Icon(
                     Icons.Filled.CheckCircle,
                     "Correct",
                     tint = Indigo,
-                    modifier = Modifier.align(Alignment.TopEnd).size(23.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(23.dp),
                 )
             }
         }
@@ -377,30 +411,12 @@ internal fun SolvedBar(nextLabel: String = "Next", onRetry: () -> Unit, onNext: 
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .border(2.dp, Indigo, RoundedCornerShape(28.dp))
-                    .clickable(onClick = onRetry),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            DepthButton(onClick = onRetry, face = Mist, edge = Color(0xFFD6C9AC), modifier = Modifier.weight(1f)) {
                 Icon(Icons.Outlined.Replay, null, tint = Indigo, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Retry", color = Indigo, style = MaterialTheme.typography.titleMedium)
             }
-            Row(
-                Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(SuccessGreen)
-                    .clickable(onClick = onNext),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            DepthButton(onClick = onNext, face = SuccessGreen, edge = SuccessGreenEdge, modifier = Modifier.weight(1f)) {
                 Text(nextLabel, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Color.White, modifier = Modifier.size(22.dp))

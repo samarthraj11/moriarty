@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch window before Android 12; newer versions use the system splash in values-v31. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/parchment" />
+    <item>
+        <bitmap android:src="@drawable/splash_moriarty" android:gravity="center" />
+    </item>
+</layer-list>

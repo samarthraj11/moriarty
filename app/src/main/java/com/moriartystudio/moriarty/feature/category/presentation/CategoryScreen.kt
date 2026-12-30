@@ -3,6 +3,7 @@ package com.moriartystudio.moriarty.feature.category.presentation
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.height
+import com.moriartystudio.moriarty.ui.theme.Ivory
 import com.moriartystudio.moriarty.ui.theme.BitterFamily
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -97,7 +98,7 @@ internal fun CategoryContent(
     val color = categoryColor(state.category)
     val onColor = onCategoryColor(state.category)
     Scaffold(
-        containerColor = Color.White,
+        containerColor = Ivory,
         bottomBar = { PlayBar(state, color, onPlay) },
     ) { padding ->
         Column(
@@ -111,7 +112,7 @@ internal fun CategoryContent(
                 Modifier
                     .offset(y = (-28).dp)
                     .fillMaxWidth()
-                    .background(Color.White, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(Ivory, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .padding(horizontal = 20.dp)
                     .padding(top = 22.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),

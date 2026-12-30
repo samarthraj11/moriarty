@@ -2,18 +2,20 @@ package com.moriartystudio.moriarty.feature.home.presentation
 
 import androidx.lifecycle.ViewModel
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
+import com.moriartystudio.moriarty.data.account.AccountStore
 import com.moriartystudio.moriarty.domain.repository.GameRepository
 import com.moriartystudio.moriarty.domain.progression.ProgressionRules
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 
-class HomeViewModel(private val repository: GameRepository) : ViewModel(), OrbitContainerHost<HomeState, HomeState, HomeSideEffect> {
+class HomeViewModel(private val repository: GameRepository, private val accounts: AccountStore) : ViewModel(), OrbitContainerHost<HomeState, HomeState, HomeSideEffect> {
     override val container = orbitContainer<HomeState, HomeSideEffect>(buildState())
 
     private fun buildState(): HomeState {
         val levels = repository.levels()
         val current = ProgressionRules.currentLevel(levels)
         return HomeState(
+            firstName = accounts.current()?.name?.trim()?.substringBefore(' ')?.ifEmpty { null },
             streak = repository.profile().streak,
             currentLevel = current,
             currentPuzzle = current?.let { repository.puzzle(it.number) },

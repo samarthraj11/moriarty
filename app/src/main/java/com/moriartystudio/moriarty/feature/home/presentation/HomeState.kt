@@ -5,6 +5,8 @@ import com.moriartystudio.moriarty.core.model.Puzzle
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
 
 data class HomeState(
+    /** The signed-in player's first name, or null for a guest. */
+    val firstName: String? = null,
     val streak: Int = 0,
     val currentLevel: Level? = null,
     val currentPuzzle: Puzzle? = null,

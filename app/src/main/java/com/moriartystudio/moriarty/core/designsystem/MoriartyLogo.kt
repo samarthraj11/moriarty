@@ -1,6 +1,10 @@
 package com.moriartystudio.moriarty.core.designsystem
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -17,11 +21,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import com.moriartystudio.moriarty.R
 import com.moriartystudio.moriarty.ui.theme.BitterFamily
+import com.moriartystudio.moriarty.ui.theme.Lavender
 
-/** The circular jigsaw icon with its M tablet. */
+/** Young Moriarty's head and top hat on a lavender disc. */
 @Composable
 fun MoriartyMark(modifier: Modifier = Modifier, contentDescription: String? = null) {
-    Image(painterResource(R.drawable.ic_moriarty_mark), contentDescription, modifier)
+    Image(
+        painterResource(R.drawable.moriarty_avatar),
+        contentDescription,
+        modifier.clip(CircleShape).background(Lavender).padding(2.dp),
+    )
 }
 
 /** The full logo: the icon above the Moriarty wordmark (set in Bitter, the app's headline face). */

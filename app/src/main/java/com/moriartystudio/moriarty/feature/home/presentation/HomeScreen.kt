@@ -50,6 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import com.moriartystudio.moriarty.ui.theme.GoldLight
+import com.moriartystudio.moriarty.ui.theme.IndigoDark
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +63,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moriartystudio.moriarty.app.navigation.RootDestination
 import com.moriartystudio.moriarty.core.designsystem.MoriartyBottomBar
@@ -67,6 +73,7 @@ import com.moriartystudio.moriarty.core.designsystem.SmallGeometryThumbnail
 import com.moriartystudio.moriarty.core.model.Level
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
 import com.moriartystudio.moriarty.domain.daily.DailyClock
+import com.moriartystudio.moriarty.ui.theme.Ivory
 import com.moriartystudio.moriarty.ui.theme.Frost
 import com.moriartystudio.moriarty.ui.theme.Gold
 import com.moriartystudio.moriarty.ui.theme.Indigo
@@ -123,7 +130,7 @@ internal fun HomeContent(
     onCategory: (PuzzleCategory) -> Unit = {},
 ) {
     Scaffold(
-        containerColor = Color.White,
+        containerColor = Ivory,
         bottomBar = { MoriartyBottomBar(RootDestination.Levels, onRoot) },
     ) { padding ->
         Column(
@@ -135,7 +142,16 @@ internal fun HomeContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Indigo, IndigoLight)))
+                    .background(Brush.verticalGradient(listOf(IndigoDark, Indigo, IndigoLight)))
+                    .drawBehind {
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(GoldLight.copy(alpha = 0.38f), Color.Transparent),
+                                center = Offset(size.width * 0.9f, size.height * 0.08f),
+                                radius = size.width * 0.8f,
+                            )
+                        )
+                    }
                     .statusBarsPadding()
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 52.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -148,7 +164,7 @@ internal fun HomeContent(
                 modifier = Modifier
                     .offset(y = (-30).dp)
                     .fillMaxWidth()
-                    .background(Color.White, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(Ivory, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .padding(horizontal = 20.dp)
                     .padding(top = 24.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -179,7 +195,13 @@ private fun HomeHeader(state: HomeState, onProfile: () -> Unit) {
                 color = Color.White.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodyMedium
             )
-            Text("Moriarty", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(
+                state.firstName ?: "Detective",
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         StatPill {
             Icon(
@@ -234,7 +256,11 @@ private fun HeroCard(state: HomeState, onContinue: () -> Unit) {
                     )
                 )
             )
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+            .border(
+                1.5.dp,
+                Brush.linearGradient(listOf(GoldLight, Color.White.copy(alpha = 0.15f), Gold)),
+                RoundedCornerShape(28.dp),
+            )
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -274,17 +300,18 @@ private fun HeroCard(state: HomeState, onContinue: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(54.dp)
+                .shadow(10.dp, RoundedCornerShape(50), spotColor = Gold, ambientColor = Gold)
                 .clip(RoundedCornerShape(50))
-                .background(Color.White)
+                .background(Brush.verticalGradient(listOf(GoldLight, Gold)))
                 .clickable(onClick = onContinue),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(Icons.Outlined.PlayArrow, null, tint = Indigo, modifier = Modifier.size(22.dp))
+            Icon(Icons.Outlined.PlayArrow, null, tint = Night, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(4.dp))
             Text(
                 "Play",
-                color = Indigo,
+                color = Night,
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -383,7 +410,7 @@ private fun ProgressRing(solved: Int, total: Int) {
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(Frost, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
             drawArc(
-                Indigo,
+                Gold,
                 -90f,
                 360f * fraction,
                 false,
@@ -412,8 +439,11 @@ private fun CategoryTile(
     val icon = categoryIcon(progress.category)
     Box(
         modifier
+            .shadow(6.dp, RoundedCornerShape(22.dp), spotColor = color, ambientColor = color)
             .clip(RoundedCornerShape(22.dp))
-            .background(color.copy(alpha = 0.10f))
+            .background(Color.White)
+            .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.06f), color.copy(alpha = 0.20f))))
+            .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
             .clickable(onClick = onClick),
     ) {
         Box(Modifier.matchParentSize()) {
@@ -421,7 +451,7 @@ private fun CategoryTile(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(progress.fraction)
-                    .background(color.copy(alpha = 0.28f))
+                    .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0.42f))))
             )
         }
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -514,7 +544,9 @@ private fun DailyCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(24.dp),
-        color = Frost.copy(alpha = 0.55f),
+        color = Color.White,
+        border = BorderStroke(1.dp, Gold.copy(alpha = 0.6f)),
+        shadowElevation = 4.dp,
     ) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallGeometryThumbnail(Modifier.size(54.dp), accent = Lavender)

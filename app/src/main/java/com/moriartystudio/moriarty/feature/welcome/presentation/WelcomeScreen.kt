@@ -38,9 +38,9 @@ import com.moriartystudio.moriarty.R
 import com.moriartystudio.moriarty.core.designsystem.MoriartyLogo
 import com.moriartystudio.moriarty.ui.theme.*
 
-private val WelcomeTop = Color(0xFFF7F4FF)
-private val WelcomeBottom = Color(0xFFEDE8FF)
-private val Blob = Color(0xFFDCD3FB)
+private val WelcomeTop = Color(0xFFF7F1E6)
+private val WelcomeBottom = Color(0xFFEFE6D4)
+private val Blob = Color(0xFFDDD3EC)
 
 /** First screen on a fresh install: brand, one line of promise, then straight to signing in. */
 @Composable
