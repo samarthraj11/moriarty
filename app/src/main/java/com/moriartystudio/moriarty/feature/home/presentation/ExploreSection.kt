@@ -63,11 +63,11 @@ internal fun ExploreSection(state: HomeState, onCategory: (PuzzleCategory) -> Un
     }
 }
 
-/** "solved/total completed" inside a ring filled clockwise, with a medal pinned to it. */
+/** "solved/total" inside a ring filled clockwise, with a medal pinned to it. */
 @Composable
 private fun ProgressRing(solved: Int, total: Int) {
     val fraction = if (total == 0) 0f else solved / total.toFloat()
-    Box(Modifier.size(78.dp)) {
+    Box(Modifier.size(60.dp)) {
         Canvas(Modifier.fillMaxSize().padding(2.dp)) {
             val stroke = 5.dp.toPx()
             val arc = Size(size.width - stroke, size.height - stroke)
@@ -75,11 +75,8 @@ private fun ProgressRing(solved: Int, total: Int) {
             drawArc(Frost, 0f, 360f, false, corner, arc, style = Stroke(stroke))
             drawArc(Gold, -90f, 360f * fraction, false, corner, arc, style = Stroke(stroke, cap = StrokeCap.Round))
         }
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$solved/$total", style = MaterialTheme.typography.titleMedium, color = Night, fontWeight = FontWeight.Bold)
-            Text("Completed", style = MaterialTheme.typography.labelSmall, color = Night.copy(alpha = 0.55f))
-        }
-        Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.align(Alignment.BottomEnd).size(26.dp))
+        Text("$solved/$total", style = MaterialTheme.typography.labelLarge, color = Night, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+        Icon(Icons.Filled.WorkspacePremium, null, tint = Gold, modifier = Modifier.align(Alignment.BottomEnd).size(20.dp))
     }
 }
 
