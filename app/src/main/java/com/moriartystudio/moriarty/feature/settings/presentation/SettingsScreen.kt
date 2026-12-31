@@ -3,6 +3,7 @@ package com.moriartystudio.moriarty.feature.settings.presentation
 import android.widget.Toast
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.app.AppContainer
 import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
 import kotlinx.coroutines.launch
@@ -45,12 +46,14 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onSignedOut
         }
     }
     if (state.confirmDelete) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissDelete,
-            title = { Text("Delete account?") },
-            text = { Text("This permanently deletes your account and all progress, on this phone and in your backup.") },
-            confirmButton = { TextButton(viewModel::deleteAccount) { Text("Delete", color = ErrorCoral) } },
-            dismissButton = { TextButton(viewModel::dismissDelete) { Text("Cancel") } },
+        ConfirmSheet(
+            title = "Delete account?",
+            message = "This permanently deletes your account and all progress, on this phone and in your backup.",
+            confirmLabel = "Delete account",
+            dismissLabel = "Cancel",
+            onConfirm = viewModel::deleteAccount,
+            onDismiss = viewModel::dismissDelete,
+            destructive = true,
         )
     }
     MoriartyPage(title = "Settings", leading = { GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, viewModel::back, "Back") }) {

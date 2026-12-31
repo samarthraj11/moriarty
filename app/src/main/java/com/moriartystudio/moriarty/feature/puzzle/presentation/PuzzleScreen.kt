@@ -3,6 +3,7 @@ package com.moriartystudio.moriarty.feature.puzzle.presentation
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
 import com.moriartystudio.moriarty.ui.theme.SuccessGreenEdge
 import com.moriartystudio.moriarty.ui.theme.Mist
+import com.moriartystudio.moriarty.ui.theme.MistEdge
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Replay
@@ -411,7 +412,7 @@ internal fun SolvedBar(nextLabel: String = "Next", onRetry: () -> Unit, onNext: 
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DepthButton(onClick = onRetry, face = Mist, edge = Color(0xFFD6C9AC), modifier = Modifier.weight(1f)) {
+            DepthButton(onClick = onRetry, face = Mist, edge = MistEdge, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Outlined.Replay, null, tint = Indigo, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Retry", color = Indigo, style = MaterialTheme.typography.titleMedium)

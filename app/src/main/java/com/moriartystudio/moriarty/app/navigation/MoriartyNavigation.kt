@@ -1,5 +1,6 @@
 package com.moriartystudio.moriarty.app.navigation
 
+import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.feature.category.presentation.CategoryViewModel
 import com.moriartystudio.moriarty.feature.category.presentation.CategoryScreen
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
@@ -15,9 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,12 +109,13 @@ fun MoriartyApp() {
         else openRoot(RootDestination.Levels)
     }
     if (showExitDialog) {
-        AlertDialog(
-            onDismissRequest = { showExitDialog = false },
-            title = { Text("Close Moriarty?") },
-            text = { Text("Your progress is saved.") },
-            confirmButton = { TextButton(onClick = { showExitDialog = false; activity?.finish() }) { Text("Close") } },
-            dismissButton = { TextButton(onClick = { showExitDialog = false }) { Text("Stay") } },
+        ConfirmSheet(
+            title = "Close Moriarty?",
+            message = "Your progress is saved.",
+            confirmLabel = "Close",
+            dismissLabel = "Stay",
+            onConfirm = { showExitDialog = false; activity?.finish() },
+            onDismiss = { showExitDialog = false },
         )
     }
 

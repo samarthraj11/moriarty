@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.app.AppContainer
 import com.moriartystudio.moriarty.domain.account.Account
 import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
@@ -73,21 +74,25 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
         )
     }
     if (state.confirmReset) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissReset,
-            title = { Text("Reset progress?") },
-            text = { Text("This erases every solve, point and streak on this phone" + (if (state.account != null) " and in your backup" else "") + ". It can't be undone.") },
-            confirmButton = { TextButton(viewModel::reset) { Text("Reset", color = ErrorCoral) } },
-            dismissButton = { TextButton(viewModel::dismissReset) { Text("Cancel") } },
+        ConfirmSheet(
+            title = "Reset progress?",
+            message = "This erases every solve, point and streak on this phone" + (if (state.account != null) " and in your backup" else "") + ". It can't be undone.",
+            confirmLabel = "Reset progress",
+            dismissLabel = "Cancel",
+            onConfirm = viewModel::reset,
+            onDismiss = viewModel::dismissReset,
+            destructive = true,
         )
     }
     if (state.confirmLogout) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissLogout,
-            title = { Text("Log out?") },
-            text = { Text("Your progress stays on this phone.") },
-            confirmButton = { TextButton(viewModel::logout) { Text("Log out", color = ErrorCoral) } },
-            dismissButton = { TextButton(viewModel::dismissLogout) { Text("Cancel") } },
+        ConfirmSheet(
+            title = "Log out?",
+            message = "Your progress stays on this phone.",
+            confirmLabel = "Log out",
+            dismissLabel = "Cancel",
+            onConfirm = viewModel::logout,
+            onDismiss = viewModel::dismissLogout,
+            destructive = true,
         )
     }
 }
