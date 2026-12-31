@@ -136,9 +136,8 @@ internal fun ProfileContent(
         Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth()) {
             Text("Settings", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp), color = Ink, modifier = Modifier.padding(bottom = 6.dp))
-            SettingRow(Icons.Outlined.VolumeUp, "Sound and haptics", onSettings)
-            SettingRow(Icons.Outlined.Accessibility, "Accessibility", onSettings)
             SettingRow(Icons.Outlined.SportsEsports, "Gameplay", onSettings)
+            SettingRow(Icons.Outlined.Lock, "Account and privacy", onSettings)
             SettingRow(Icons.Outlined.RestartAlt, "Reset progress", onReset, color = ErrorCoral, chevron = false, divider = false)
         }
         Spacer(Modifier.height(28.dp))

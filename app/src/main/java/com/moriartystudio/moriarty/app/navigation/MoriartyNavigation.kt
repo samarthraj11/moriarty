@@ -151,7 +151,7 @@ fun MoriartyApp() {
                 LevelsScreen(vm, ::back) { open(PuzzleRoute(it)) }
             }
             entry<PuzzleRoute> { route ->
-                val vm = viewModel(key = "puzzle-${route.level}-${route.daily}") { PuzzleViewModel(route.level, AppContainer.gameRepository, route.daily) }
+                val vm = viewModel(key = "puzzle-${route.level}-${route.daily}") { PuzzleViewModel(route.level, AppContainer.gameRepository, route.daily, AppContainer.settings.showTimer, AppContainer.settings.haptics) }
                 PuzzleScreen(
                     vm,
                     onBack = ::back,
@@ -194,7 +194,7 @@ fun MoriartyApp() {
                 ProfileScreen(vm, { open(SettingsRoute) }, ::openRoot, onLoggedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
             entry<SettingsRoute> {
-                val vm = viewModel { SettingsViewModel(AppContainer.accounts, AppContainer.cloud) }
+                val vm = viewModel { SettingsViewModel(AppContainer.accounts, AppContainer.cloud, AppContainer.settings) }
                 SettingsScreen(vm, ::back, onSignedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
         },

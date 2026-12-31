@@ -181,7 +181,7 @@ private fun DayCell(state: DailyState, day: Int?, modifier: Modifier) {
     val date = state.month.atDay(day)
     val played = date in state.playedDays
     val isToday = date == state.today
-    val missed = !played && date < state.today
+    val missed = state.isMissed(date)
     val shape = RoundedCornerShape(12.dp)
     val base = modifier.aspectRatio(1f).clip(shape)
     when {

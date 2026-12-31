@@ -9,6 +9,7 @@ import com.moriartystudio.moriarty.data.account.SessionStore
 import com.moriartystudio.moriarty.data.remote.SupabaseApi
 import com.moriartystudio.moriarty.data.sync.CloudSave
 import com.moriartystudio.moriarty.data.repository.LocalGameRepository
+import com.moriartystudio.moriarty.data.settings.SettingsStore
 import com.moriartystudio.moriarty.domain.repository.GameRepository
 
 object AppContainer {
@@ -17,6 +18,11 @@ object AppContainer {
 
     val accounts: AccountStore
         get() = checkNotNull(accountStore) { "AppContainer must be initialized before use." }
+
+    private var settingsStore: SettingsStore? = null
+
+    val settings: SettingsStore
+        get() = checkNotNull(settingsStore) { "AppContainer must be initialized before use." }
 
     val googleSignIn: GoogleSignInClient by lazy { GoogleSignInClient(BuildConfig.GOOGLE_WEB_CLIENT_ID) }
     private var repository: LocalGameRepository? = null
@@ -32,6 +38,7 @@ object AppContainer {
         // Kept apart from the game data so resetting progress doesn't replay the welcome screen.
         if (appPreferences == null) appPreferences = context.applicationContext.getSharedPreferences("moriarty_app", Context.MODE_PRIVATE)
         if (accountStore == null) accountStore = AccountStore(context.applicationContext)
+        if (settingsStore == null) settingsStore = SettingsStore(context.applicationContext)
         if (repository == null) repository = LocalGameRepository(context.applicationContext)
         if (cloudSave == null) {
             val game = checkNotNull(repository)

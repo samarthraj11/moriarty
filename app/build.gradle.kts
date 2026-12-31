@@ -27,6 +27,28 @@ android {
         }
     }
 
+    buildTypes {
+        release {
+            // Strips unused code and resources, which is mostly the icon library.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    // Set by scripts/release.sh. Without them the release bundle is left unsigned.
+    val keystore = System.getenv("MORIARTY_KEYSTORE")
+    val keystorePassword = System.getenv("MORIARTY_KEYSTORE_PASSWORD")
+    if (keystore != null && keystorePassword != null) {
+        val upload = signingConfigs.create("upload") {
+            storeFile = file(keystore)
+            storePassword = keystorePassword
+            keyAlias = System.getenv("MORIARTY_KEY_ALIAS") ?: "upload"
+            keyPassword = keystorePassword
+        }
+        buildTypes.getByName("release").signingConfig = upload
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

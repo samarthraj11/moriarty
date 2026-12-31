@@ -3,6 +3,8 @@ package com.moriartystudio.moriarty.feature.settings.presentation
 import android.widget.Toast
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import com.moriartystudio.moriarty.core.designsystem.Links
 import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.app.AppContainer
 import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
@@ -36,6 +38,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onSignedOut: () -> Unit) {
     val state by viewModel.collectAsState()
     val context = LocalContext.current
+    val web = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val google = rememberGoogleSignIn { viewModel.refresh() }
     viewModel.collectSideEffect {
@@ -58,12 +61,17 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, onSignedOut
     }
     MoriartyPage(title = "Settings", leading = { GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, viewModel::back, "Back") }) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            SettingsGroup("Accessibility") { SettingToggle("Larger puzzle text", "Make puzzle text bigger and easier to read.", state.largerText, viewModel::largerText); SettingToggle("High contrast", "Increase contrast for clearer visuals.", state.highContrast, viewModel::contrast); SettingToggle("Reduce motion", "Minimise animations and motion effects.", state.reduceMotion, viewModel::motion); SettingToggle("Describe visual puzzles", "Play audio descriptions for visual puzzles.", state.audioDescriptions, viewModel::descriptions); SettingToggle("Colour-independent clues", "Show shapes or patterns beyond colour alone.", state.colourIndependent, viewModel::colourClues) }
-            SettingsGroup("Sound") { SettingToggle("Sound effects", "Play sounds for interactions and feedback.", state.soundEnabled, viewModel::sound); SettingToggle("Haptic feedback", "Vibrate for key interactions.", state.hapticsEnabled, viewModel::haptics) }
-            SettingsGroup("Gameplay") { SettingToggle("Confirm before using a hint", "Show a confirmation before spending a hint.", state.confirmHint, viewModel::confirmHint); SettingToggle("Show timer while solving", "Display how long you’ve been solving a puzzle.", state.timerVisible, viewModel::timer) }
+            SettingsGroup("Gameplay") {
+                SettingToggle("Haptic feedback", "Vibrate when you answer.", state.haptics, viewModel::haptics)
+                SettingToggle("Show timer while solving", "Display how long you’ve been solving a puzzle.", state.showTimer, viewModel::timer)
+            }
             SettingsGroup("Account") {
                 if (state.signedIn) SettingLink("Delete account", if (state.busy) "Deleting…" else "Permanently delete your account and progress.", viewModel::askDelete)
                 else SettingLink("Continue with Google", "Sign in to save your progress across devices.", google.start)
+            }
+            SettingsGroup("About") {
+                SettingLink("Privacy policy", "What we collect and why.") { web.openUri(Links.PRIVACY) }
+                SettingLink("Terms of service", "The rules for using Moriarty.") { web.openUri(Links.TERMS) }
             }
             if (state.signedIn) TextButton(onClick = viewModel::signOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out", color = ErrorCoral, style = MaterialTheme.typography.titleMedium) }
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
