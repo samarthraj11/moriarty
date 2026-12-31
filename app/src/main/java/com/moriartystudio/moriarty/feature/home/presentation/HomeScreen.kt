@@ -1,6 +1,8 @@
 package com.moriartystudio.moriarty.feature.home.presentation
 
-import com.moriartystudio.moriarty.core.designsystem.Coin
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Close
+import com.moriartystudio.moriarty.ui.theme.ErrorCoral
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
 import com.moriartystudio.moriarty.ui.theme.Lavender
 import androidx.compose.ui.graphics.Path
@@ -338,15 +340,17 @@ private fun SectionHeader(title: String, action: String? = null, onAction: (() -
             modifier = Modifier.weight(1f)
         )
         if (action != null && onAction != null) {
-            Text(
-                action,
-                style = MaterialTheme.typography.labelLarge,
-                color = Indigo,
-                modifier = Modifier
+            Row(
+                Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onAction)
                     .padding(8.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(action, style = MaterialTheme.typography.labelLarge, color = Indigo)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Indigo, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
@@ -372,6 +376,8 @@ private fun RecentSolves(levels: List<Level>, onLevel: (Int) -> Unit, onAllLevel
 @Composable
 private fun SolveCard(level: Level, onClick: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
+    // Points only go negative when the first answer was wrong.
+    val wrong = (level.points ?: 0) < 0
     Row(
         Modifier
             .fillMaxWidth()
@@ -390,11 +396,11 @@ private fun SolveCard(level: Level, onClick: () -> Unit) {
                 Modifier
                     .align(Alignment.BottomEnd)
                     .size(22.dp)
-                    .background(SuccessGreen, CircleShape)
+                    .background(if (wrong) ErrorCoral else SuccessGreen, CircleShape)
                     .border(2.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Check, "Solved", tint = Color.White, modifier = Modifier.size(14.dp))
+                Icon(if (wrong) Icons.Outlined.Close else Icons.Outlined.Check, if (wrong) "Wrong first answer" else "Solved", tint = Color.White, modifier = Modifier.size(14.dp))
             }
         }
         Spacer(Modifier.width(10.dp))
@@ -417,8 +423,6 @@ private fun SolveCard(level: Level, onClick: () -> Unit) {
                 Modifier.background(Frost, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Coin(Modifier.size(24.dp))
-                Spacer(Modifier.width(6.dp))
                 Text(
                     if (it > 0) "+$it" else if (it < 0) "\u2212${-it}" else "0",
                     style = MaterialTheme.typography.titleMedium,

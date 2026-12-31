@@ -36,15 +36,6 @@ fun CoinStack(modifier: Modifier = Modifier) {
     }
 }
 
-/** One coin seen face on. */
-@Composable
-fun Coin(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val radius = size.minDimension / 2
-        coin(Offset(center.x, center.y - radius * 0.06f), radius * 0.94f, tilt = 1f, thickness = radius * 0.12f)
-    }
-}
-
 private fun DrawScope.coin(center: Offset, radius: Float, tilt: Float, thickness: Float) {
     val ry = radius * tilt
     // Rim: a darker body offset below the face gives the coin its thickness.
