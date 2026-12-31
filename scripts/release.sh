@@ -1,13 +1,20 @@
 #!/bin/bash
 # Builds the signed app bundle for Google Play. The first run creates the upload key.
-# The password is only asked for, never written to disk. Keep it, and a copy of the key, somewhere safe.
+# Keep the password, and a copy of the key, somewhere safe.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 export MORIARTY_KEYSTORE="${MORIARTY_KEYSTORE:-$HOME/moriarty-upload.jks}"
 
+# Put the upload key password on the first line of this file to skip the prompt.
+PASSWORD_FILE="$HOME/moriarty-release-password.txt"
+
 if [ -f "$MORIARTY_KEYSTORE" ]; then
-  read -rsp "Upload key password: " MORIARTY_KEYSTORE_PASSWORD; echo
+  if [ -s "$PASSWORD_FILE" ]; then
+    MORIARTY_KEYSTORE_PASSWORD="$(head -n 1 "$PASSWORD_FILE" | tr -d '\r\n')"
+  else
+    read -rsp "Upload key password: " MORIARTY_KEYSTORE_PASSWORD; echo
+  fi
   export MORIARTY_KEYSTORE_PASSWORD
 else
   echo "No key at $MORIARTY_KEYSTORE, so creating one."
