@@ -11,12 +11,14 @@ import kotlinx.coroutines.launch
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.viewmodel.orbitContainer
 
-class PuzzleViewModel(level: Int, private val repository: GameRepository, private val daily: Boolean = false) : ViewModel(), OrbitContainerHost<PuzzleState, PuzzleState, PuzzleSideEffect> {
+class PuzzleViewModel(level: Int, private val repository: GameRepository, private val daily: Boolean = false, showTimer: Boolean = true, haptics: Boolean = true) : ViewModel(), OrbitContainerHost<PuzzleState, PuzzleState, PuzzleSideEffect> {
     override val container = orbitContainer<PuzzleState, PuzzleSideEffect>(
         PuzzleState(
             puzzle = repository.puzzle(level),
             totalPoints = repository.totalPoints(),
             isDaily = daily,
+            showTimer = showTimer,
+            haptics = haptics,
             categoryLevel = repository.levels().firstOrNull { it.number == level }?.categoryLevel ?: 1,
         ),
     )

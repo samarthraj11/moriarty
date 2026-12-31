@@ -1,8 +1,12 @@
 package com.moriartystudio.moriarty.feature.puzzle.presentation
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.platform.LocalView
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
 import com.moriartystudio.moriarty.ui.theme.SuccessGreenEdge
 import com.moriartystudio.moriarty.ui.theme.Mist
+import com.moriartystudio.moriarty.ui.theme.MistEdge
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Replay
@@ -115,6 +119,21 @@ fun PuzzleScreen(
     }
     val puzzle = state.puzzle ?: return
 
+    // A short buzz for each wrong answer and a different one for the right one.
+    val view = LocalView.current
+    LaunchedEffect(state.wrongOptions.size, state.status) {
+        val correct = state.status == AnswerStatus.Correct
+        if (state.haptics && (correct || state.wrongOptions.isNotEmpty())) {
+            view.performHapticFeedback(
+                when {
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> HapticFeedbackConstants.LONG_PRESS
+                    correct -> HapticFeedbackConstants.CONFIRM
+                    else -> HapticFeedbackConstants.REJECT
+                },
+            )
+        }
+    }
+
     MoriartyPage(
         title = if (state.isDaily) "Daily challenge" else "Level ${state.categoryLevel}",
         subtitle = "${puzzle.category.label}: ${puzzle.title}",
@@ -127,8 +146,10 @@ fun PuzzleScreen(
                     Spacer(Modifier.width(4.dp))
                     Text(state.totalPoints.toString(), style = MaterialTheme.typography.labelLarge, color = Ink)
                 }
-                Spacer(Modifier.width(8.dp))
-                PuzzleTimer(state.elapsedSeconds)
+                if (state.showTimer) {
+                    Spacer(Modifier.width(8.dp))
+                    PuzzleTimer(state.elapsedSeconds)
+                }
             }
         },
     ) {
@@ -411,7 +432,7 @@ internal fun SolvedBar(nextLabel: String = "Next", onRetry: () -> Unit, onNext: 
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DepthButton(onClick = onRetry, face = Mist, edge = Color(0xFFD6C9AC), modifier = Modifier.weight(1f)) {
+            DepthButton(onClick = onRetry, face = Mist, edge = MistEdge, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Outlined.Replay, null, tint = Indigo, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Retry", color = Indigo, style = MaterialTheme.typography.titleMedium)

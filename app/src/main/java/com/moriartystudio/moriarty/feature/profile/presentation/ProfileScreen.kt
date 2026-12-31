@@ -10,16 +10,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.app.AppContainer
 import com.moriartystudio.moriarty.domain.account.Account
 import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moriartystudio.moriarty.data.sync.BackupStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +48,9 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val google = rememberGoogleSignIn { viewModel.refresh() }
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val backup by AppContainer.cloud.status.collectAsStateWithLifecycle()
+    val revision by AppContainer.cloud.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(revision) { viewModel.refresh() }
     viewModel.collectSideEffect {
         when (it) {
             ProfileSideEffect.OpenSettings -> onSettings()
@@ -56,6 +62,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
     MoriartyPage(title = "Profile", subtitle = "You and your case file", bottomBar = { MoriartyBottomBar(RootDestination.Profile, onRoot) }) {
         ProfileContent(
             account = state.account,
+            backup = backup,
             name = profile.name,
             busy = google.busy,
             solved = profile.solved,
@@ -67,21 +74,25 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
         )
     }
     if (state.confirmReset) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissReset,
-            title = { Text("Reset progress?") },
-            text = { Text("This erases every solve, point and streak on this phone. It can't be undone.") },
-            confirmButton = { TextButton(viewModel::reset) { Text("Reset", color = ErrorCoral) } },
-            dismissButton = { TextButton(viewModel::dismissReset) { Text("Cancel") } },
+        ConfirmSheet(
+            title = "Reset progress?",
+            message = "This erases every solve, point and streak on this phone" + (if (state.account != null) " and in your backup" else "") + ". It can't be undone.",
+            confirmLabel = "Reset progress",
+            dismissLabel = "Cancel",
+            onConfirm = viewModel::reset,
+            onDismiss = viewModel::dismissReset,
+            destructive = true,
         )
     }
     if (state.confirmLogout) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissLogout,
-            title = { Text("Log out?") },
-            text = { Text("Your progress stays on this phone.") },
-            confirmButton = { TextButton(viewModel::logout) { Text("Log out", color = ErrorCoral) } },
-            dismissButton = { TextButton(viewModel::dismissLogout) { Text("Cancel") } },
+        ConfirmSheet(
+            title = "Log out?",
+            message = "Your progress stays on this phone.",
+            confirmLabel = "Log out",
+            dismissLabel = "Cancel",
+            onConfirm = viewModel::logout,
+            onDismiss = viewModel::dismissLogout,
+            destructive = true,
         )
     }
 }
@@ -89,6 +100,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
 @Composable
 internal fun ProfileContent(
     account: Account?,
+    backup: BackupStatus,
     name: String,
     busy: Boolean,
     solved: Int,
@@ -101,16 +113,31 @@ internal fun ProfileContent(
     Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar((account?.name ?: name).take(1).uppercase())
         Spacer(Modifier.height(14.dp))
-        Text(account?.name ?: name, style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                account?.name ?: name,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // The quiet "all saved" mark; a card only appears when there is something to say.
+            if (account != null && backup == BackupStatus.BackedUp) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.CheckCircle, "Backed up online", tint = SuccessGreen, modifier = Modifier.size(22.dp))
+            }
+        }
         Text(account?.email ?: "Guest · progress lives on this phone", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
-        Spacer(Modifier.height(22.dp))
-        if (account == null) BackupCard(solved, busy, onBackUp) else SignedInCard()
+        val needsSignIn = account == null || backup == BackupStatus.SignInAgain
+        if (needsSignIn || backup == BackupStatus.Waiting) {
+            Spacer(Modifier.height(22.dp))
+            if (needsSignIn) BackupCard(solved, busy, onBackUp) else WaitingCard()
+        }
         Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth()) {
             Text("Settings", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp), color = Ink, modifier = Modifier.padding(bottom = 6.dp))
-            SettingRow(Icons.Outlined.VolumeUp, "Sound and haptics", onSettings)
-            SettingRow(Icons.Outlined.Accessibility, "Accessibility", onSettings)
             SettingRow(Icons.Outlined.SportsEsports, "Gameplay", onSettings)
+            SettingRow(Icons.Outlined.Lock, "Account and privacy", onSettings)
             SettingRow(Icons.Outlined.RestartAlt, "Reset progress", onReset, color = ErrorCoral, chevron = false, divider = false)
         }
         Spacer(Modifier.height(28.dp))
@@ -139,16 +166,17 @@ private fun Avatar(initial: String) {
     }
 }
 
+/** Shown while the latest progress has not reached the cloud. */
 @Composable
-private fun SignedInCard() {
+private fun WaitingCard() {
     Row(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background(SuccessGreen.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Check, null, tint = SuccessGreen, modifier = Modifier.size(21.dp))
+        Box(Modifier.size(38.dp).background(InkMuted.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.CloudSync, null, tint = InkMuted, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text("Signed in with Google", style = MaterialTheme.typography.titleLarge, color = Ink)
-            Text("Your account is linked to this phone.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+            Text("Waiting to back up", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text("Your progress is safe here and will upload when you're online.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         }
     }
 }

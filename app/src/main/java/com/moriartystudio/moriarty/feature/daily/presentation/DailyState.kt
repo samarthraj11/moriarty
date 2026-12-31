@@ -10,7 +10,7 @@ data class DailyState(
     val streak: Int = 0,
     val bestStreak: Int = 0,
     val playedDays: Set<LocalDate> = emptySet(),
-    /** The first day the daily screen was opened; the lapsed notice only appears from here, so new players aren't nagged. */
+    /** The first day the daily screen was opened; no day before the player started counts as missed. */
     val startDate: LocalDate = LocalDate.now(),
     val puzzleLevel: Int = 1,
     val category: PuzzleCategory = PuzzleCategory.Pattern,
@@ -20,8 +20,13 @@ data class DailyState(
 
     val playedThisMonth: Int get() = playedDays.count { YearMonth.from(it) == month }
 
-    /** Every earlier day of this month without a daily played. */
-    val lapsedThisMonth: Int get() = generateSequence(month.atDay(1)) { it.plusDays(1) }.takeWhile { it < today }.count { it !in playedDays }
+    /** A play older than [startDate] (restored from a backup) moves the start back to it. */
+    private val firstDay: LocalDate get() = minOf(startDate, playedDays.minOrNull() ?: startDate)
+
+    fun isMissed(date: LocalDate): Boolean = date >= firstDay && date < today && date !in playedDays
+
+    /** Days of this month, since starting, without a daily played. */
+    val lapsedThisMonth: Int get() = (1..month.lengthOfMonth()).count { isMissed(month.atDay(it)) }
 
     /** Yesterday was missed and today isn't played yet, so the streak has just lapsed. */
     val lapsedYesterday: Boolean get() {

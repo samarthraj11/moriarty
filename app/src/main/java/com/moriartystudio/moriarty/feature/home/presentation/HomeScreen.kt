@@ -1,10 +1,15 @@
 package com.moriartystudio.moriarty.feature.home.presentation
 
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Close
+import com.moriartystudio.moriarty.ui.theme.ErrorCoral
+import com.moriartystudio.moriarty.ui.theme.SuccessGreen
+import com.moriartystudio.moriarty.ui.theme.Lavender
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.Canvas
 import com.moriartystudio.moriarty.core.designsystem.categoryIcon
-import com.moriartystudio.moriarty.core.designsystem.rememberDailyCountdown
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,64 +31,46 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moriartystudio.moriarty.app.AppContainer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import com.moriartystudio.moriarty.ui.theme.GoldLight
 import com.moriartystudio.moriarty.ui.theme.IndigoDark
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.moriartystudio.moriarty.app.navigation.RootDestination
 import com.moriartystudio.moriarty.core.designsystem.MoriartyBottomBar
 import com.moriartystudio.moriarty.core.designsystem.MoriartyMark
 import com.moriartystudio.moriarty.core.designsystem.PuzzleContentRenderer
-import com.moriartystudio.moriarty.core.designsystem.SmallGeometryThumbnail
 import com.moriartystudio.moriarty.core.model.Level
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
-import com.moriartystudio.moriarty.domain.daily.DailyClock
 import com.moriartystudio.moriarty.ui.theme.Ivory
 import com.moriartystudio.moriarty.ui.theme.Frost
 import com.moriartystudio.moriarty.ui.theme.Gold
 import com.moriartystudio.moriarty.ui.theme.Indigo
 import com.moriartystudio.moriarty.ui.theme.IndigoLight
-import com.moriartystudio.moriarty.ui.theme.Lavender
 import com.moriartystudio.moriarty.ui.theme.Night
 import com.moriartystudio.moriarty.ui.theme.categoryColor
-import kotlinx.coroutines.delay
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
-import java.time.ZonedDateTime
 
 @Composable
 fun HomeScreen(
@@ -96,7 +82,8 @@ fun HomeScreen(
     onOpenCategory: (PuzzleCategory) -> Unit,
 ) {
     val state by viewModel.collectAsState()
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val revision by AppContainer.cloud.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(revision) { viewModel.refresh() }
     viewModel.collectSideEffect { effect ->
         when (effect) {
             is HomeSideEffect.OpenPuzzle -> onOpenPuzzle(effect.level)
@@ -353,128 +340,16 @@ private fun SectionHeader(title: String, action: String? = null, onAction: (() -
             modifier = Modifier.weight(1f)
         )
         if (action != null && onAction != null) {
-            Text(
-                action,
-                style = MaterialTheme.typography.labelLarge,
-                color = Indigo,
-                modifier = Modifier
+            Row(
+                Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onAction)
                     .padding(8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExploreSection(state: HomeState, onCategory: (PuzzleCategory) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Explore",
-                style = MaterialTheme.typography.titleLarge,
-                color = Night,
-                modifier = Modifier.weight(1f)
-            )
-            ProgressRing(state.solvedCount, state.totalLevels)
-        }
-        val progress = PuzzleCategory.entries.map { category ->
-            state.categoryProgress.firstOrNull { it.category == category } ?: CategoryProgress(
-                category,
-                0,
-                0
-            )
-        }
-        progress.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { item ->
-                    CategoryTile(
-                        item,
-                        { onCategory(item.category) },
-                        Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Circle around "solved/total", filled clockwise to the overall progress. */
-@Composable
-private fun ProgressRing(solved: Int, total: Int) {
-    val fraction = if (total == 0) 0f else solved / total.toFloat()
-    Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 5.dp.toPx()
-            val inset = stroke / 2
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(Frost, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-            drawArc(
-                Gold,
-                -90f,
-                360f * fraction,
-                false,
-                Offset(inset, inset),
-                arcSize,
-                style = Stroke(stroke, cap = StrokeCap.Round)
-            )
-        }
-        Text(
-            "$solved/$total",
-            style = MaterialTheme.typography.labelMedium,
-            color = Night,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-/** Tile washed in the category colour and filled left to right up to that category's progress. */
-@Composable
-private fun CategoryTile(
-    progress: CategoryProgress,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val color = categoryColor(progress.category)
-    val icon = categoryIcon(progress.category)
-    Box(
-        modifier
-            .shadow(6.dp, RoundedCornerShape(22.dp), spotColor = color, ambientColor = color)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color.White)
-            .background(Brush.verticalGradient(listOf(color.copy(alpha = 0.06f), color.copy(alpha = 0.20f))))
-            .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Box(Modifier.matchParentSize()) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progress.fraction)
-                    .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0.42f))))
-            )
-        }
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(42.dp)
-                    .background(Color.White, CircleShape),
-                contentAlignment = Alignment.Center
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    progress.category.label,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Night
-                )
-                Text(
-                    "${progress.solved} of ${progress.total}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Night.copy(alpha = 0.6f)
-                )
+                Text(action, style = MaterialTheme.typography.labelLarge, color = Indigo)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = Indigo, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -483,7 +358,7 @@ private fun CategoryTile(
 @Composable
 private fun RecentSolves(levels: List<Level>, onLevel: (Int) -> Unit, onAllLevels: () -> Unit) {
     val solved = levels.filter { it.isSolved }.sortedByDescending { it.number }.take(3)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader("Recent solves", "View all", onAllLevels)
         if (solved.isEmpty()) {
             Text(
@@ -493,88 +368,90 @@ private fun RecentSolves(levels: List<Level>, onLevel: (Int) -> Unit, onAllLevel
                 modifier = Modifier.padding(vertical = 6.dp)
             )
         }
-        solved.forEach { level ->
-            Row(
+        solved.forEach { level -> SolveCard(level) { onLevel(level.number) } }
+        if (solved.isNotEmpty()) SparkleDivider()
+    }
+}
+
+@Composable
+private fun SolveCard(level: Level, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    // Points only go negative when the first answer was wrong.
+    val wrong = (level.points ?: 0) < 0
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(8.dp, shape, spotColor = Lavender, ambientColor = Lavender)
+            .clip(shape)
+            .background(Color.White)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(58.dp)) {
+            Box(Modifier.size(52.dp).background(Frost, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Icon(categoryIcon(level.category), null, tint = Indigo, modifier = Modifier.size(28.dp))
+            }
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onLevel(level.number) }
-                    .padding(vertical = 8.dp),
+                    .align(Alignment.BottomEnd)
+                    .size(22.dp)
+                    .background(if (wrong) ErrorCoral else SuccessGreen, CircleShape)
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(if (wrong) Icons.Outlined.Close else Icons.Outlined.Check, if (wrong) "Wrong first answer" else "Solved", tint = Color.White, modifier = Modifier.size(14.dp))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.width(1.5.dp).height(52.dp).background(Lavender.copy(alpha = 0.6f)))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Level ${level.categoryLevel} · ${level.title}", style = MaterialTheme.typography.titleMedium, color = Night)
+            Row(
+                Modifier.background(Frost, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .background(Frost, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Check, null, tint = Indigo, modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Level ${level.categoryLevel} · ${level.title}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Night,
-                        maxLines = 1
-                    )
-                    Text(
-                        level.category.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Night.copy(alpha = 0.5f)
-                    )
-                }
-                level.points?.let {
-                    Text(
-                        if (it > 0) "+$it" else if (it < 0) "\u2212${-it}" else "0",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Indigo
-                    )
-                }
+                Icon(categoryIcon(level.category), null, tint = Indigo, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(level.category.label, style = MaterialTheme.typography.labelMedium, color = Indigo)
+            }
+        }
+        level.points?.let {
+            Spacer(Modifier.width(8.dp))
+            Row(
+                Modifier.background(Frost, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (it > 0) "+$it" else if (it < 0) "\u2212${-it}" else "0",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Indigo,
+                )
             }
         }
     }
 }
 
+/** A thin rule with a four-point star in the middle, closing the list. */
 @Composable
-private fun DailyCard(onClick: () -> Unit) {
-    val reset = rememberDailyCountdown()
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Gold.copy(alpha = 0.6f)),
-        shadowElevation = 4.dp,
-    ) {
-        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallGeometryThumbnail(Modifier.size(54.dp), accent = Lavender)
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Daily challenge", style = MaterialTheme.typography.titleMedium, color = Night)
-                Text(
-                    "One puzzle. One attempt.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Night.copy(alpha = 0.55f)
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    "Resets in",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Night.copy(alpha = 0.55f)
-                )
-                Text(reset, style = MaterialTheme.typography.titleMedium, color = Indigo)
-            }
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowForward,
-                null,
-                tint = Indigo,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp)
-            )
-        }
+private fun SparkleDivider() {
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(22.dp)) {
+        val y = size.height / 2
+        val x = size.width / 2
+        val r = size.height / 2
+        val gap = 26.dp.toPx()
+        drawLine(Lavender, Offset(0f, y), Offset(x - gap, y), 1.5.dp.toPx())
+        drawLine(Lavender, Offset(x + gap, y), Offset(size.width, y), 1.5.dp.toPx())
+        drawPath(
+            Path().apply {
+                moveTo(x, y - r)
+                quadraticTo(x, y, x + r, y)
+                quadraticTo(x, y, x, y + r)
+                quadraticTo(x, y, x - r, y)
+                quadraticTo(x, y, x, y - r)
+            },
+            IndigoLight,
+        )
     }
 }

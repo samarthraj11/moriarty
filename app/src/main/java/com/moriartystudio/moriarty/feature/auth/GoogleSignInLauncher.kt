@@ -1,5 +1,6 @@
 package com.moriartystudio.moriarty.feature.auth
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,17 +26,15 @@ fun rememberGoogleSignIn(onSignedIn: (Account) -> Unit): GoogleSignInLauncher {
         if (!busy) {
             busy = true
             scope.launch {
-                when (val result = if (AppContainer.userRegistry.isConfigured) AppContainer.googleSignIn.signIn(context) else GoogleSignInResult.NotConfigured) {
+                when (val result = if (AppContainer.cloud.isConfigured) AppContainer.googleSignIn.signIn(context) else GoogleSignInResult.NotConfigured) {
                     is GoogleSignInResult.Success -> {
-                        // Find or create this Google ID in our users table; the player only counts as signed in once that works.
-                        val userId = runCatching { AppContainer.userRegistry.register(result.googleId) }.getOrNull()
-                        if (userId == null) {
-                            Toast.makeText(context, "Couldn't create your account. Check your connection and try again.", Toast.LENGTH_LONG).show()
-                        } else {
-                            val account = result.account.copy(userId = userId)
-                            AppContainer.accounts.save(account)
-                            onSignedIn(account)
-                        }
+                        // The player only counts as signed in once Supabase has verified them.
+                        runCatching { AppContainer.cloud.signIn(result.account, result.idToken, result.rawNonce) }
+                            .onSuccess(onSignedIn)
+                            .onFailure {
+                                Log.w("SignIn", "Supabase sign-in failed", it)
+                                Toast.makeText(context, "Couldn't sign in. Check your connection and try again.", Toast.LENGTH_LONG).show()
+                            }
                     }
                     GoogleSignInResult.Cancelled -> Unit
                     GoogleSignInResult.NotConfigured ->

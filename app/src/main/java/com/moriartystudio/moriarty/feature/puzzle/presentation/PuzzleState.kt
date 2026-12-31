@@ -18,4 +18,6 @@ data class PuzzleState(
     val categoryLevel: Int = 1,
     /** Points change from the answer just given: 10, -5, or 0 when the puzzle was already scored. */
     val lastDelta: Int? = null,
+    val showTimer: Boolean = true,
+    val haptics: Boolean = true,
 )

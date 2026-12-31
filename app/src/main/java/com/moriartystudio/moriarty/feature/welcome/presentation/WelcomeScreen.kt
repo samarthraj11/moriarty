@@ -26,12 +26,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.withLink
+import com.moriartystudio.moriarty.core.designsystem.Links
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.moriartystudio.moriarty.R
@@ -105,10 +108,10 @@ fun WelcomeScreen(onGoogle: () -> Unit, onGuest: () -> Unit, busy: Boolean = fal
             Text(
                 buildAnnotatedString {
                     append("By continuing, you agree to our\n")
-                    val link = SpanStyle(color = Indigo, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
-                    withStyle(link) { append("Terms of Service") }
+                    val link = TextLinkStyles(SpanStyle(color = Indigo, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline))
+                    withLink(LinkAnnotation.Url(Links.TERMS, link)) { append("Terms of Service") }
                     append(" and ")
-                    withStyle(link) { append("Privacy Policy.") }
+                    withLink(LinkAnnotation.Url(Links.PRIVACY, link)) { append("Privacy Policy.") }
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = InkMuted,

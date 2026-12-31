@@ -1,5 +1,6 @@
 package com.moriartystudio.moriarty.app.navigation
 
+import com.moriartystudio.moriarty.core.designsystem.ConfirmSheet
 import com.moriartystudio.moriarty.feature.category.presentation.CategoryViewModel
 import com.moriartystudio.moriarty.feature.category.presentation.CategoryScreen
 import com.moriartystudio.moriarty.core.model.PuzzleCategory
@@ -15,9 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,12 +109,13 @@ fun MoriartyApp() {
         else openRoot(RootDestination.Levels)
     }
     if (showExitDialog) {
-        AlertDialog(
-            onDismissRequest = { showExitDialog = false },
-            title = { Text("Close Moriarty?") },
-            text = { Text("Your progress is saved.") },
-            confirmButton = { TextButton(onClick = { showExitDialog = false; activity?.finish() }) { Text("Close") } },
-            dismissButton = { TextButton(onClick = { showExitDialog = false }) { Text("Stay") } },
+        ConfirmSheet(
+            title = "Close Moriarty?",
+            message = "Your progress is saved.",
+            confirmLabel = "Close",
+            dismissLabel = "Stay",
+            onConfirm = { showExitDialog = false; activity?.finish() },
+            onDismiss = { showExitDialog = false },
         )
     }
 
@@ -151,7 +151,7 @@ fun MoriartyApp() {
                 LevelsScreen(vm, ::back) { open(PuzzleRoute(it)) }
             }
             entry<PuzzleRoute> { route ->
-                val vm = viewModel(key = "puzzle-${route.level}-${route.daily}") { PuzzleViewModel(route.level, AppContainer.gameRepository, route.daily) }
+                val vm = viewModel(key = "puzzle-${route.level}-${route.daily}") { PuzzleViewModel(route.level, AppContainer.gameRepository, route.daily, AppContainer.settings.showTimer, AppContainer.settings.haptics) }
                 PuzzleScreen(
                     vm,
                     onBack = ::back,
@@ -190,12 +190,12 @@ fun MoriartyApp() {
                 ProgressScreen(vm, ::openRoot)
             }
             entry<ProfileRoute> {
-                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository, AppContainer.accounts) }
+                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository, AppContainer.accounts, AppContainer.cloud) }
                 ProfileScreen(vm, { open(SettingsRoute) }, ::openRoot, onLoggedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
             entry<SettingsRoute> {
-                val vm = viewModel { SettingsViewModel() }
-                SettingsScreen(vm, ::back)
+                val vm = viewModel { SettingsViewModel(AppContainer.accounts, AppContainer.cloud, AppContainer.settings) }
+                SettingsScreen(vm, ::back, onSignedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
         },
     )
