@@ -190,12 +190,12 @@ fun MoriartyApp() {
                 ProgressScreen(vm, ::openRoot)
             }
             entry<ProfileRoute> {
-                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository, AppContainer.accounts) }
+                val vm = viewModel { ProfileViewModel(AppContainer.gameRepository, AppContainer.accounts, AppContainer.cloud) }
                 ProfileScreen(vm, { open(SettingsRoute) }, ::openRoot, onLoggedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
             entry<SettingsRoute> {
-                val vm = viewModel { SettingsViewModel() }
-                SettingsScreen(vm, ::back)
+                val vm = viewModel { SettingsViewModel(AppContainer.accounts, AppContainer.cloud) }
+                SettingsScreen(vm, ::back, onSignedOut = { AppContainer.endSession(); tabDirection[0] = 0; backStack.clear(); backStack.add(WelcomeRoute) })
             }
         },
     )

@@ -20,6 +20,8 @@ import com.moriartystudio.moriarty.app.AppContainer
 import com.moriartystudio.moriarty.domain.account.Account
 import com.moriartystudio.moriarty.feature.auth.rememberGoogleSignIn
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moriartystudio.moriarty.data.sync.BackupStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +46,9 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val google = rememberGoogleSignIn { viewModel.refresh() }
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val backup by AppContainer.cloud.status.collectAsStateWithLifecycle()
+    val revision by AppContainer.cloud.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(revision) { viewModel.refresh() }
     viewModel.collectSideEffect {
         when (it) {
             ProfileSideEffect.OpenSettings -> onSettings()
@@ -56,6 +60,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
     MoriartyPage(title = "Profile", subtitle = "You and your case file", bottomBar = { MoriartyBottomBar(RootDestination.Profile, onRoot) }) {
         ProfileContent(
             account = state.account,
+            backup = backup,
             name = profile.name,
             busy = google.busy,
             solved = profile.solved,
@@ -70,7 +75,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
         AlertDialog(
             onDismissRequest = viewModel::dismissReset,
             title = { Text("Reset progress?") },
-            text = { Text("This erases every solve, point and streak on this phone. It can't be undone.") },
+            text = { Text("This erases every solve, point and streak on this phone" + (if (state.account != null) " and in your backup" else "") + ". It can't be undone.") },
             confirmButton = { TextButton(viewModel::reset) { Text("Reset", color = ErrorCoral) } },
             dismissButton = { TextButton(viewModel::dismissReset) { Text("Cancel") } },
         )
@@ -89,6 +94,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onSettings: () -> Unit, onRoot: (
 @Composable
 internal fun ProfileContent(
     account: Account?,
+    backup: BackupStatus,
     name: String,
     busy: Boolean,
     solved: Int,
@@ -104,7 +110,11 @@ internal fun ProfileContent(
         Text(account?.name ?: name, style = MaterialTheme.typography.headlineMedium, color = Ink)
         Text(account?.email ?: "Guest · progress lives on this phone", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         Spacer(Modifier.height(22.dp))
-        if (account == null) BackupCard(solved, busy, onBackUp) else SignedInCard()
+        when {
+            account == null -> BackupCard(solved, busy, onBackUp)
+            backup == BackupStatus.SignInAgain -> BackupCard(solved, busy, onBackUp)
+            else -> SignedInCard(backup)
+        }
         Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth()) {
             Text("Settings", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 20.sp), color = Ink, modifier = Modifier.padding(bottom = 6.dp))
@@ -140,15 +150,16 @@ private fun Avatar(initial: String) {
 }
 
 @Composable
-private fun SignedInCard() {
+private fun SignedInCard(backup: BackupStatus) {
+    val done = backup == BackupStatus.BackedUp
     Row(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background(SuccessGreen.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Check, null, tint = SuccessGreen, modifier = Modifier.size(21.dp))
+        Box(Modifier.size(38.dp).background((if (done) SuccessGreen else InkMuted).copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(if (done) Icons.Outlined.Check else Icons.Outlined.CloudSync, null, tint = if (done) SuccessGreen else InkMuted, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text("Signed in with Google", style = MaterialTheme.typography.titleLarge, color = Ink)
-            Text("Your account is linked to this phone.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+            Text(if (done) "Backed up" else if (backup == BackupStatus.Syncing) "Backing up…" else "Waiting to back up", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text(if (done) "Sign in on any phone to get your progress." else "Your progress is safe here and will upload when you're online.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         }
     }
 }

@@ -44,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.moriartystudio.moriarty.app.AppContainer
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,7 +98,8 @@ fun HomeScreen(
     onOpenCategory: (PuzzleCategory) -> Unit,
 ) {
     val state by viewModel.collectAsState()
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    val revision by AppContainer.cloud.revision.collectAsStateWithLifecycle()
+    LaunchedEffect(revision) { viewModel.refresh() }
     viewModel.collectSideEffect { effect ->
         when (effect) {
             is HomeSideEffect.OpenPuzzle -> onOpenPuzzle(effect.level)

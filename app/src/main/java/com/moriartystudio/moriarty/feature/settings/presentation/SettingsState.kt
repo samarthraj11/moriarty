@@ -1,6 +1,9 @@
 package com.moriartystudio.moriarty.feature.settings.presentation
 
 data class SettingsState(
+    val signedIn: Boolean = false,
+    val confirmDelete: Boolean = false,
+    val busy: Boolean = false,
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val timerVisible: Boolean = false,

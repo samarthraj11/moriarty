@@ -13,10 +13,12 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.moriartystudio.moriarty.domain.account.Account
+import java.security.MessageDigest
+import java.util.UUID
 
 sealed interface GoogleSignInResult {
-    /** [googleId] is Google's stable id for the account, used to find or create our own user row. */
-    data class Success(val account: Account, val googleId: String) : GoogleSignInResult
+    /** [idToken] is Google's signed proof of who this is, issued for [rawNonce]; Supabase checks both. */
+    data class Success(val account: Account, val idToken: String, val rawNonce: String) : GoogleSignInResult
     /** The player closed the account chooser. */
     data object Cancelled : GoogleSignInResult
     /** No web client ID is configured in local.properties. */
@@ -32,10 +34,14 @@ class GoogleSignInClient(private val webClientId: String) {
     suspend fun signIn(activityContext: Context): GoogleSignInResult {
         if (!isConfigured) return GoogleSignInResult.NotConfigured
         val manager = CredentialManager.create(activityContext)
+        // Google embeds the hashed nonce in the token, so a captured token can't be passed off as a new sign-in.
+        val rawNonce = UUID.randomUUID().toString()
+        val hashedNonce = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray()).joinToString("") { "%02x".format(it) }
         // Listing every Google account on the phone, not only ones that have used this app, shows as a bottom sheet.
         val bottomSheet = GetGoogleIdOption.Builder()
             .setServerClientId(webClientId)
             .setFilterByAuthorizedAccounts(false)
+            .setNonce(hashedNonce)
             .build()
         return try {
             val credential = try {
@@ -43,15 +49,15 @@ class GoogleSignInClient(private val webClientId: String) {
             } catch (_: NoCredentialException) {
                 // The sheet has nothing to show with no account on the phone, or after repeated dismissals.
                 // Google's dialog still works then, and lets the player add an account.
-                val dialog = GetSignInWithGoogleOption.Builder(webClientId).build()
+                val dialog = GetSignInWithGoogleOption.Builder(webClientId).setNonce(hashedNonce).build()
                 manager.getCredential(activityContext, GetCredentialRequest(listOf(dialog))).credential
             }
             if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val google = GoogleIdTokenCredential.createFrom(credential.data)
-                val googleId = GoogleIdToken.subject(google.idToken) ?: return GoogleSignInResult.Failed("No account id in token")
                 GoogleSignInResult.Success(
                     Account(google.displayName ?: google.id.substringBefore('@'), google.id, google.profilePictureUri?.toString()),
-                    googleId,
+                    google.idToken,
+                    rawNonce,
                 )
             } else {
                 GoogleSignInResult.Failed("Unexpected credential type")
