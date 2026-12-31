@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -107,13 +108,25 @@ internal fun ProfileContent(
     Column(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar((account?.name ?: name).take(1).uppercase())
         Spacer(Modifier.height(14.dp))
-        Text(account?.name ?: name, style = MaterialTheme.typography.headlineMedium, color = Ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                account?.name ?: name,
+                style = MaterialTheme.typography.headlineMedium,
+                color = Ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // The quiet "all saved" mark; a card only appears when there is something to say.
+            if (account != null && backup == BackupStatus.BackedUp) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.CheckCircle, "Backed up online", tint = SuccessGreen, modifier = Modifier.size(22.dp))
+            }
+        }
         Text(account?.email ?: "Guest · progress lives on this phone", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
-        Spacer(Modifier.height(22.dp))
-        when {
-            account == null -> BackupCard(solved, busy, onBackUp)
-            backup == BackupStatus.SignInAgain -> BackupCard(solved, busy, onBackUp)
-            else -> SignedInCard(backup)
+        val needsSignIn = account == null || backup == BackupStatus.SignInAgain
+        if (needsSignIn || backup == BackupStatus.Waiting) {
+            Spacer(Modifier.height(22.dp))
+            if (needsSignIn) BackupCard(solved, busy, onBackUp) else WaitingCard()
         }
         Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth()) {
@@ -149,17 +162,17 @@ private fun Avatar(initial: String) {
     }
 }
 
+/** Shown while the latest progress has not reached the cloud. */
 @Composable
-private fun SignedInCard(backup: BackupStatus) {
-    val done = backup == BackupStatus.BackedUp
+private fun WaitingCard() {
     Row(Modifier.fillMaxWidth().background(Paper, RoundedCornerShape(22.dp)).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).background((if (done) SuccessGreen else InkMuted).copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(if (done) Icons.Outlined.Check else Icons.Outlined.CloudSync, null, tint = if (done) SuccessGreen else InkMuted, modifier = Modifier.size(21.dp))
+        Box(Modifier.size(38.dp).background(InkMuted.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.CloudSync, null, tint = InkMuted, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(if (done) "Backed up" else if (backup == BackupStatus.Syncing) "Backing up…" else "Waiting to back up", style = MaterialTheme.typography.titleLarge, color = Ink)
-            Text(if (done) "Sign in on any phone to get your progress." else "Your progress is safe here and will upload when you're online.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+            Text("Waiting to back up", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text("Your progress is safe here and will upload when you're online.", style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         }
     }
 }
