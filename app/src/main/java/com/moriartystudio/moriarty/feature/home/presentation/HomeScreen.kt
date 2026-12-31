@@ -1,5 +1,10 @@
 package com.moriartystudio.moriarty.feature.home.presentation
 
+import com.moriartystudio.moriarty.core.designsystem.Coin
+import com.moriartystudio.moriarty.ui.theme.SuccessGreen
+import com.moriartystudio.moriarty.ui.theme.Lavender
+import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.Canvas
 import com.moriartystudio.moriarty.core.designsystem.categoryIcon
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
@@ -349,7 +354,7 @@ private fun SectionHeader(title: String, action: String? = null, onAction: (() -
 @Composable
 private fun RecentSolves(levels: List<Level>, onLevel: (Int) -> Unit, onAllLevels: () -> Unit) {
     val solved = levels.filter { it.isSolved }.sortedByDescending { it.number }.take(3)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader("Recent solves", "View all", onAllLevels)
         if (solved.isEmpty()) {
             Text(
@@ -359,45 +364,90 @@ private fun RecentSolves(levels: List<Level>, onLevel: (Int) -> Unit, onAllLevel
                 modifier = Modifier.padding(vertical = 6.dp)
             )
         }
-        solved.forEach { level ->
-            Row(
+        solved.forEach { level -> SolveCard(level) { onLevel(level.number) } }
+        if (solved.isNotEmpty()) SparkleDivider()
+    }
+}
+
+@Composable
+private fun SolveCard(level: Level, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(8.dp, shape, spotColor = Lavender, ambientColor = Lavender)
+            .clip(shape)
+            .background(Color.White)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(58.dp)) {
+            Box(Modifier.size(52.dp).background(Frost, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                Icon(categoryIcon(level.category), null, tint = Indigo, modifier = Modifier.size(28.dp))
+            }
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable { onLevel(level.number) }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .align(Alignment.BottomEnd)
+                    .size(22.dp)
+                    .background(SuccessGreen, CircleShape)
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .background(Frost, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Check, null, tint = Indigo, modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Level ${level.categoryLevel} · ${level.title}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Night,
-                        maxLines = 1
-                    )
-                    Text(
-                        level.category.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Night.copy(alpha = 0.5f)
-                    )
-                }
-                level.points?.let {
-                    Text(
-                        if (it > 0) "+$it" else if (it < 0) "\u2212${-it}" else "0",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Indigo
-                    )
-                }
+                Icon(Icons.Outlined.Check, "Solved", tint = Color.White, modifier = Modifier.size(14.dp))
             }
         }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.width(1.5.dp).height(52.dp).background(Lavender.copy(alpha = 0.6f)))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Level ${level.categoryLevel} · ${level.title}", style = MaterialTheme.typography.titleMedium, color = Night)
+            Row(
+                Modifier.background(Frost, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(categoryIcon(level.category), null, tint = Indigo, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(level.category.label, style = MaterialTheme.typography.labelMedium, color = Indigo)
+            }
+        }
+        level.points?.let {
+            Spacer(Modifier.width(8.dp))
+            Row(
+                Modifier.background(Frost, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Coin(Modifier.size(24.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (it > 0) "+$it" else if (it < 0) "\u2212${-it}" else "0",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Indigo,
+                )
+            }
+        }
+    }
+}
+
+/** A thin rule with a four-point star in the middle, closing the list. */
+@Composable
+private fun SparkleDivider() {
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(22.dp)) {
+        val y = size.height / 2
+        val x = size.width / 2
+        val r = size.height / 2
+        val gap = 26.dp.toPx()
+        drawLine(Lavender, Offset(0f, y), Offset(x - gap, y), 1.5.dp.toPx())
+        drawLine(Lavender, Offset(x + gap, y), Offset(size.width, y), 1.5.dp.toPx())
+        drawPath(
+            Path().apply {
+                moveTo(x, y - r)
+                quadraticTo(x, y, x + r, y)
+                quadraticTo(x, y, x, y + r)
+                quadraticTo(x, y, x - r, y)
+                quadraticTo(x, y, x, y - r)
+            },
+            IndigoLight,
+        )
     }
 }
