@@ -99,7 +99,7 @@ fun WelcomeScreen(onGoogle: () -> Unit, onGuest: () -> Unit, busy: Boolean = fal
                 Text("or", style = MaterialTheme.typography.titleMedium, color = Indigo, modifier = Modifier.padding(horizontal = 16.dp))
                 HorizontalDivider(Modifier.weight(1f), color = Blob)
             }
-            AuthButton(onGuest, outlined = true, enabled = !busy) {
+            AuthButton(onGuest, outlined = true) {
                 Icon(Icons.Outlined.PersonOutline, null, tint = Indigo, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(14.dp))
                 Text("Play as guest", style = MaterialTheme.typography.titleMedium, color = Ink)

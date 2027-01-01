@@ -11,7 +11,8 @@ import java.net.URL
 data class Session(val accessToken: String, val refreshToken: String, val expiresAt: Long, val userId: String)
 
 /** A request Supabase answered with an error status. */
-class SupabaseException(val status: Int) : IOException("Supabase request failed ($status)")
+class SupabaseException(val status: Int, reason: String? = null) :
+    IOException("Supabase request failed ($status)" + reason?.let { ": $it" }.orEmpty())
 
 /** The few Supabase web calls the app makes: Google sign-in through Supabase Auth and our database functions. */
 class SupabaseApi(private val projectUrl: String, private val publishableKey: String) {
@@ -44,6 +45,12 @@ class SupabaseApi(private val projectUrl: String, private val publishableKey: St
         )
     }
 
+    /** Supabase's own short explanation of an error, if it sent one. */
+    private fun errorReason(connection: HttpURLConnection): String? = runCatching {
+        val json = JSONObject(connection.errorStream.bufferedReader().use { it.readText() })
+        listOf("msg", "error_description", "message").firstNotNullOfOrNull { json.optString(it).ifBlank { null } }
+    }.getOrNull()
+
     private suspend fun post(path: String, body: JSONObject, accessToken: String?): String = withContext(Dispatchers.IO) {
         val connection = URL("${projectUrl.trimEnd('/')}/$path").openConnection() as HttpURLConnection
         try {
@@ -56,7 +63,7 @@ class SupabaseApi(private val projectUrl: String, private val publishableKey: St
             if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer $accessToken")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             val status = connection.responseCode
-            if (status !in 200..299) throw SupabaseException(status)
+            if (status !in 200..299) throw SupabaseException(status, errorReason(connection))
             // Sign-out and account deletion answer with no body.
             if (status == 204) "" else connection.inputStream.bufferedReader().use { it.readText() }
         } finally {

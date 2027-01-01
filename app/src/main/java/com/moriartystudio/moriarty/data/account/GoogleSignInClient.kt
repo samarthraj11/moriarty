@@ -20,7 +20,7 @@ sealed interface GoogleSignInResult {
     /** [idToken] is Google's signed proof of who this is, issued for [rawNonce]; Supabase checks both. */
     data class Success(val account: Account, val idToken: String, val rawNonce: String) : GoogleSignInResult
     /** The player closed the account chooser. */
-    data object Cancelled : GoogleSignInResult
+    data class Cancelled(val reason: String?) : GoogleSignInResult
     /** No web client ID is configured in local.properties. */
     data object NotConfigured : GoogleSignInResult
     data class Failed(val reason: String?) : GoogleSignInResult
@@ -68,12 +68,13 @@ class GoogleSignInClient(private val webClientId: String) {
             } else {
                 GoogleSignInResult.Failed("Unexpected credential type")
             }
-        } catch (_: GetCredentialCancellationException) {
-            GoogleSignInResult.Cancelled
+        } catch (e: GetCredentialCancellationException) {
+            GoogleSignInResult.Cancelled("${e.javaClass.simpleName}: ${e.message}")
         } catch (e: GetCredentialException) {
-            GoogleSignInResult.Failed(e.message)
+            GoogleSignInResult.Failed("${e.javaClass.simpleName}: ${e.message}")
         } catch (e: GoogleIdTokenParsingException) {
-            GoogleSignInResult.Failed(e.message)
+            // The message could quote the token, so only the kind of error is shown.
+            GoogleSignInResult.Failed(e.javaClass.simpleName)
         }
     }
 
