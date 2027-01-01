@@ -11,12 +11,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -85,18 +91,36 @@ fun PuzzleContentRenderer(
             contentAlignment = Alignment.Center,
         ) {
             when (content) {
-                is PuzzleContent.ShapeSequence -> ShapeSequence(content, compact)
-                is PuzzleContent.NumberSequence -> NumberSequence(content, compact)
-                is PuzzleContent.Matrix -> ShapeMatrix(content, compact)
-                is PuzzleContent.RotationSequence -> RotationSequence(content, compact)
+                is PuzzleContent.ShapeSequence -> ShrinkToFit { ShapeSequence(content, compact) }
+                is PuzzleContent.NumberSequence -> ShrinkToFit { NumberSequence(content, compact) }
+                is PuzzleContent.Matrix -> ShrinkToFit { ShapeMatrix(content, compact) }
+                is PuzzleContent.RotationSequence -> ShrinkToFit { RotationSequence(content, compact) }
                 is PuzzleContent.ClueList -> ClueList(content.clues, compact)
-                is PuzzleContent.Equations -> EquationList(content.rows, compact)
-                is PuzzleContent.OddOneOut -> OddOneOut(content, compact, choice)
+                is PuzzleContent.Equations -> ShrinkToFit { EquationList(content.rows, compact) }
+                is PuzzleContent.OddOneOut -> ShrinkToFit { OddOneOut(content, compact, choice) }
                 is PuzzleContent.RouteGrid -> RouteGrid(content, compact)
                 is PuzzleContent.Statements -> ClueList(content.statements, compact, showLetters = true, choice = choice)
             }
         }
     }
+}
+
+/** Lays [content] out at its natural width, then scales all of it down if the screen is narrower than that. */
+@Composable
+private fun ShrinkToFit(content: @Composable () -> Unit) {
+    Box(
+        Modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(Constraints())
+            val scale = if (placeable.width > constraints.maxWidth) constraints.maxWidth.toFloat() / placeable.width else 1f
+            layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+                placeable.placeWithLayer(0, 0) {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+            }
+        },
+    ) { content() }
 }
 
 @Composable
@@ -111,7 +135,7 @@ fun PuzzleAnswerVisualRenderer(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            visual.tokens.forEach { token -> ShapeGlyph(token, Modifier.size(30.dp)) }
+            visual.tokens.forEach { token -> ShapeGlyph(token, Modifier.weight(1f, fill = false).widthIn(max = 30.dp).aspectRatio(1f)) }
         }
     }
 }
@@ -146,7 +170,7 @@ private fun NumberSequence(content: PuzzleContent.NumberSequence, compact: Boole
         content.values.forEachIndexed { index, value ->
             Box(
                 modifier = Modifier
-                    .size(tileSize)
+                    .defaultMinSize(tileSize, tileSize)
                     .background(if (value == "?") Frost else Ivory, RoundedCornerShape(14.dp))
                     .border(1.dp, if (value == "?") Indigo else Line, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center,

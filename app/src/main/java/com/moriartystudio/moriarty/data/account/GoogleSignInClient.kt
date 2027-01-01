@@ -43,9 +43,15 @@ class GoogleSignInClient(private val webClientId: String) {
             .setFilterByAuthorizedAccounts(false)
             .setNonce(hashedNonce)
             .build()
+        suspend fun fromSheet() = manager.getCredential(activityContext, GetCredentialRequest(listOf(bottomSheet))).credential
         return try {
             val credential = try {
-                manager.getCredential(activityContext, GetCredentialRequest(listOf(bottomSheet))).credential
+                try {
+                    fromSheet()
+                } catch (_: NoCredentialException) {
+                    // A cold Google service can miss Android's response time limit; it usually answers the second time.
+                    fromSheet()
+                }
             } catch (_: NoCredentialException) {
                 // The sheet has nothing to show with no account on the phone, or after repeated dismissals.
                 // Google's dialog still works then, and lets the player add an account.
