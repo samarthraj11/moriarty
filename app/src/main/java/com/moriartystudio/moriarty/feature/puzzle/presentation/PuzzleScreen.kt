@@ -3,6 +3,12 @@ package com.moriartystudio.moriarty.feature.puzzle.presentation
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import com.moriartystudio.moriarty.ui.theme.SuccessGreen
 import com.moriartystudio.moriarty.ui.theme.SuccessGreenEdge
 import com.moriartystudio.moriarty.ui.theme.Mist
@@ -140,16 +146,20 @@ fun PuzzleScreen(
         leading = { GlassIconButton(Icons.AutoMirrored.Outlined.ArrowBack, viewModel::goBack, "Back") },
         bottomBar = { if (state.status == AnswerStatus.Correct) SolvedBar(nextLabel = if (state.isDaily) "Done" else "Next", onRetry = viewModel::retry, onNext = viewModel::next) },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // On narrow screens or with large fonts the two pills stack, so the title keeps its room.
+            val stacked = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 400
+            val pills: @Composable () -> Unit = {
                 HeaderPill {
                     Text("\uD83C\uDFC6", fontSize = 15.sp)
                     Spacer(Modifier.width(4.dp))
                     Text(state.totalPoints.toString(), style = MaterialTheme.typography.labelLarge, color = Ink)
                 }
-                if (state.showTimer) {
-                    Spacer(Modifier.width(8.dp))
-                    PuzzleTimer(state.elapsedSeconds)
-                }
+                if (state.showTimer) PuzzleTimer(state.elapsedSeconds)
+            }
+            if (stacked) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
             }
         },
     ) {
@@ -178,7 +188,7 @@ fun PuzzleScreen(
             )
             Spacer(Modifier.height(2.dp))
             puzzle.options.filterNot { it in inQuestion }.chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { answer ->
                         AnswerOption(
                             text = answer,
@@ -187,7 +197,7 @@ fun PuzzleScreen(
                             accent = categoryColor(puzzle.category),
                             incorrect = answer in state.wrongOptions,
                             onClick = { viewModel.select(answer) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
                     if (row.size == 1 && inQuestion.isEmpty()) Spacer(Modifier.weight(1f))
@@ -254,18 +264,19 @@ private fun AnswerOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AnswerCard(text, correct, accent, incorrect, onClick, modifier.height(if (visual == null) 72.dp else 96.dp)) {
+    AnswerCard(text, correct, accent, incorrect, onClick, modifier.heightIn(min = if (visual == null) 72.dp else 96.dp)) {
         Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
             if (visual == null) {
                 Text(
                     text,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (incorrect) ErrorCoral else Ink,
+                    textAlign = TextAlign.Center,
                 )
             } else {
                 val visualModifier = when (visual) {
                     is PuzzleAnswerVisual.Token -> Modifier.size(50.dp)
-                    is PuzzleAnswerVisual.TokenGroup -> Modifier.width(112.dp).height(48.dp)
+                    is PuzzleAnswerVisual.TokenGroup -> Modifier.widthIn(max = 112.dp).fillMaxWidth().height(48.dp)
                 }
                 PuzzleAnswerVisualRenderer(visual, visualModifier)
             }
